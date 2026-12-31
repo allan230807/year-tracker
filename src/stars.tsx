@@ -1,3 +1,4 @@
+import { GardenWidget } from "./garden";
 import { useState } from "react";
 import { motion } from "motion/react";
 import { CalendarPlus } from "lucide-react";
@@ -344,7 +345,10 @@ export function Stars() {
         </Arrows>
       </div>
       {view === "Mapa" ? (
-        <Tree />
+        <>
+          <GardenWidget goal={star} />
+          <Tree />
+        </>
       ) : view === "Finanzas" ? (
         <Finance />
       ) : view === "Candidaturas" ? (

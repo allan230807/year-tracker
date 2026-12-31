@@ -1,3 +1,14 @@
+import { openItem } from "./records";
+import { type Item } from "./core";
+import { useSwipe } from "./swipe";
+import { calendarFor, monthDays, shiftMonth } from "./calendar";
+import { Tabs } from "./ui";
+import {
+  GraduationCap,
+  ChevronLeft,
+  ChevronRight,
+  CalendarDays,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
@@ -37,18 +48,11 @@ import {
   byTime,
   due,
 } from "./core";
-import {
-  Arrows,
-  Card,
-  Delete,
-  Field,
-  GoalSelect,
-  Heading,
-  Tick,
-  dayLabel,
-} from "./ui";
+import { Card, Delete, Field, GoalSelect, Heading, Tick, dayLabel } from "./ui";
 export const tasks = (d: string) =>
-  s.tasks.filter((t) => t.day === d).sort(byTime);
+  calendarFor(s)
+    .activities.filter((t) => t.day === d)
+    .sort(byTime);
 export function editTask(t: Partial<Task> = {}) {
   const v: Task = {
     id: uid(),
@@ -384,21 +388,35 @@ export function TaskLine({
     </motion.div>
   );
 }
-export function Agenda({ moves = [] }: { moves?: Task[] }) {
+export function Agenda({
+  moves = [],
+  d = today,
+}: {
+  moves?: Task[];
+  d?: string;
+}) {
+  const calendar = calendarFor(s);
+  const exams = calendar.events.get(d) ?? [];
+  const next = calendar.exams.find(
+    (x) => x.day > d && !["Sin fecha", "Calificada"].includes(x.status),
+  );
   const [past, set] = useState(false);
-  const list = tasks(today);
+  const list = tasks(d);
   const open = list.filter((t) => !t.done && !moves.some((x) => x.id === t.id)),
     done = list.filter((t) => t.done);
-  const overdue = s.tasks.filter((t) => !t.done && t.day < today);
+  const overdue = calendar.activities.filter((t) => !t.done && t.day < today);
   const [showLate, late] = useState(false);
   return (
     <Card cls="dashCard">
       <Heading title="Mi agenda">
-        <button className="light" onClick={() => jump(today)}>
-          Semana <ArrowUpRight size={15} />
+        <button className="light" onClick={() => jump(d)}>
+          Calendario <ArrowUpRight size={15} />
         </button>
       </Heading>
       <div className="inside">
+        {exams.map((x) => (
+          <ExamLine x={x} key={x.id} />
+        ))}
         <AnimatePresence initial={false}>
           {open.map((t) => (
             <TaskLine key={t.id} t={t} />
@@ -421,14 +439,14 @@ export function Agenda({ moves = [] }: { moves?: Task[] }) {
             </motion.div>
           ))}
         </AnimatePresence>
-        {!open.length && !moves.length && (
+        {!open.length && !moves.length && !exams.length && (
           <div className="emptyAgenda">
             <div className="calendarTile">
-              <span>{fmt(today, { month: "short" })}</span>
-              <b>{+today.slice(-2)}</b>
+              <span>{fmt(d, { month: "short" })}</span>
+              <b>{+d.slice(-2)}</b>
             </div>
-            <b>{list.length ? "Todo listo por hoy" : "Tu día está libre"}</b>
-            <button className="pill" onClick={() => editTask()}>
+            <b>{list.length ? "Todo listo" : "Sin actividades"}</b>
+            <button className="pill" onClick={() => editTask({ day: d })}>
               <Plus size={16} /> Agendar actividad
             </button>
           </div>
@@ -439,12 +457,26 @@ export function Agenda({ moves = [] }: { moves?: Task[] }) {
           </button>
         )}
         {past && done.map((t) => <TaskLine key={t.id} t={t} />)}
-        {!!overdue.length && (
+        {next && d === today && (
+          <button className="nextExam" onClick={() => jump(next.day)}>
+            <GraduationCap size={18} />
+            <span>
+              <small>
+                Próxima evaluación · {fmt(next.day)}
+                {next.status === "Fecha tentativa" ? " · Tentativa" : ""}
+              </small>
+              {next.title}
+            </span>
+          </button>
+        )}
+        {d === today && !!overdue.length && (
           <button className="light full" onClick={() => late(!showLate)}>
             Pendientes anteriores · {overdue.length}
           </button>
         )}
-        {showLate && overdue.map((t) => <TaskLine key={t.id} t={t} />)}
+        {d === today &&
+          showLate &&
+          overdue.map((t) => <TaskLine key={t.id} t={t} />)}
       </div>
     </Card>
   );
@@ -461,80 +493,222 @@ function move(id: string, d: string) {
   }
   updateTask(next, "Movida al " + fmt(d));
 }
-export function Week() {
-  const start = add(focus, -((wd(focus) + 7 - s.settings.week) % 7));
-  const dates = seq(7).map((i) => add(start, i));
+function ExamLine({ x }: { x: Item }) {
   return (
-    <div className="stack">
-      <div className="row spread wrap">
-        <Arrows on={(n) => setFocus(add(focus, 7 * n))}>
-          <span>
-            {fmt(start)} — {fmt(dates[6])}
-          </span>
-        </Arrows>
-        <div className="row">
-          <button className="pill" onClick={() => setFocus(today)}>
-            Hoy
-          </button>
-          <input
-            className="pick"
-            type="date"
-            aria-label="Ir a fecha"
-            value={focus}
-            onChange={(e) => e.target.value && setFocus(e.target.value)}
+    <button className="examLine" onClick={() => openItem("exam", x)}>
+      <GraduationCap size={18} />
+      <span>
+        {x.title}
+        <small>
+          {x.status}{" "}
+          {x.value > 0 ? " · " + Number(x.value.toFixed(2)) + " %" : ""}
+        </small>
+      </span>
+    </button>
+  );
+}
+export function Week() {
+  const [view, V] = useState("Mes");
+  const monthly = view === "Mes",
+    start = add(focus, -((wd(focus) + 7 - s.settings.week) % 7));
+  const dates = seq(7).map((i) => add(start, i));
+  const days = monthDays(focus, s.settings.week);
+  const { events, exams, pending, activities } = calendarFor(s);
+  const listed = exams.filter(
+    (x) => x.day && !["Sin fecha", "Calificada"].includes(x.status),
+  );
+  const scheduled = activities
+    .filter((t) =>
+      monthly ? t.day.startsWith(focus.slice(0, 7)) : dates.includes(t.day),
+    )
+    .sort((a, b) => a.day.localeCompare(b.day) || byTime(a, b));
+  const select = (d: string) => setFocus(d);
+  const shift = (n: number) =>
+    select(monthly ? shiftMonth(focus, n) : add(focus, 7 * n));
+  const swipe = useSwipe(shift);
+  const label = monthly
+    ? cap(fmt(focus, { month: "long", year: "numeric" }))
+    : fmt(start, { day: "numeric", month: "short" }) +
+      " – " +
+      fmt(dates[6], { day: "numeric", month: "short", year: "numeric" });
+  const dots = (d: string) => {
+    const tests = events.get(d) ?? [],
+      items = activities.filter((x) => x.day === d);
+    return (
+      <span className="eventDots">
+        {tests.length > 0 && (
+          <i
+            className={
+              tests.some((x) => x.status !== "Fecha tentativa")
+                ? "testDot"
+                : "maybeDot"
+            }
           />
+        )}
+        {items.slice(0, 2).map((t) => (
+          <i key={t.id} className={t.done ? "doneDot" : ""} />
+        ))}
+      </span>
+    );
+  };
+  return (
+    <div className="stack planner">
+      <div className="row spread">
+        <Tabs options={["Mes", "Semana"]} selected={view} on={V} />
+        <button className="pill" onClick={() => select(today)}>
+          Hoy
+        </button>
+      </div>
+      <div className="glass monthCard" {...swipe}>
+        <div className="row spread monthHead">
+          <button
+            className="round"
+            aria-label={monthly ? "Mes anterior" : "Semana anterior"}
+            onClick={() => shift(-1)}
+          >
+            <ChevronLeft />
+          </button>
+          <label className="monthTitle">
+            <CalendarDays size={17} />
+            {label}
+            <input
+              type="date"
+              value={focus}
+              aria-label="Ir a fecha"
+              onChange={(e) => e.target.value && select(e.target.value)}
+            />
+          </label>
+          <button
+            className="round"
+            aria-label={monthly ? "Mes siguiente" : "Semana siguiente"}
+            onClick={() => shift(1)}
+          >
+            <ChevronRight />
+          </button>
+        </div>
+        {monthly ? (
+          <div key={label} className="monthGrid">
+            {days.slice(0, 7).map((d) => (
+              <small key={d}>{fmt(d, { weekday: "short" })}</small>
+            ))}
+            {days.map((d) => {
+              const tests = events.get(d) ?? [],
+                items = activities.filter((t) => t.day === d).sort(byTime);
+              const titles = [
+                ...tests.map((x) => x.title + " · " + x.status),
+                ...items.map((t) => (t.time ? t.time + " " : "") + t.title),
+              ];
+              return (
+                <button
+                  key={d}
+                  aria-pressed={focus === d}
+                  aria-label={[fmt(d), ...titles].join(", ")}
+                  className={
+                    "monthCell" +
+                    (focus === d ? " chosen" : "") +
+                    (today === d ? " current" : "") +
+                    (d.slice(0, 7) !== focus.slice(0, 7) ? " other" : "")
+                  }
+                  onClick={() => select(d)}
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    move(e.dataTransfer.getData("text/plain"), d);
+                  }}
+                >
+                  <b>{date(d).getDate()}</b>
+                  {dots(d)}
+                  <span className="cellPreview">
+                    {titles.slice(0, 2).map((v, i) => (
+                      <span
+                        className={i < tests.length ? "testTitle" : ""}
+                        key={i}
+                      >
+                        {v}
+                      </span>
+                    ))}
+                    {titles.length > 2 && <small>+{titles.length - 2}</small>}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="week" key={start}>
+            {dates.map((d) => (
+              <div
+                className={"glass column " + (d === focus ? "selected" : "")}
+                key={d}
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  move(e.dataTransfer.getData("text/plain"), d);
+                }}
+              >
+                <button className="wdate" onClick={() => setFocus(d)}>
+                  <small>{fmt(d, { weekday: "short" })}</small>
+                  <b className={d === today ? "orb" : ""}>
+                    {date(d).getDate()}
+                  </b>
+                  {dots(d)}
+                </button>
+                <div className="jobs">
+                  {events.get(d)?.map((x) => (
+                    <ExamLine key={x.id} x={x} />
+                  ))}
+                  {tasks(d).map((t) => (
+                    <div
+                      key={t.id}
+                      draggable={!t.fixed}
+                      onDragStart={(e) =>
+                        e.dataTransfer.setData("text/plain", t.id)
+                      }
+                    >
+                      <TaskLine compact t={t} />
+                    </div>
+                  ))}
+                  <button
+                    className="round"
+                    aria-label={"Añadir " + fmt(d)}
+                    onClick={() => editTask({ day: d })}
+                  >
+                    <Plus />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+        <div className="calendarKey">
+          <span>
+            <i />
+            Actividad
+          </span>
+          <span>
+            <i className="testDot" />
+            Evaluación
+          </span>
+          <span>
+            <i className="maybeDot" />
+            Tentativa
+          </span>
         </div>
       </div>
-      <Capture base={focus} />
-      <div className="week">
-        {dates.map((d) => (
-          <div
-            className={"glass column " + (d === focus ? "selected" : "")}
-            key={d}
-            onDragOver={(e) => e.preventDefault()}
-            onDrop={(e) => {
-              e.preventDefault();
-              move(e.dataTransfer.getData("text/plain"), d);
-            }}
-          >
-            <button className="wdate" onClick={() => setFocus(d)}>
-              <small>{fmt(d, { weekday: "short" })}</small>
-              <b className={d === today ? "orb" : ""}>{date(d).getDate()}</b>
-            </button>
-            <div className="jobs">
-              {tasks(d).map((t) => (
-                <div
-                  key={t.id}
-                  draggable={!t.fixed}
-                  onDragStart={(e) =>
-                    e.dataTransfer.setData("text/plain", t.id)
-                  }
-                >
-                  <TaskLine compact t={t} />
-                </div>
-              ))}
-              <button
-                className="round"
-                aria-label={"Añadir " + fmt(d)}
-                onClick={() => editTask({ day: d })}
-              >
-                <Plus />
-              </button>
-            </div>
-          </div>
-        ))}
-      </div>
-      <Card>
+      <Card cls="planDay">
         <Heading title={cap(fmt(focus))}>
           <button className="pill" onClick={() => editTask({ day: focus })}>
             <Plus size={16} /> Actividad
           </button>
         </Heading>
+        <Capture base={focus} />
+        {events.get(focus)?.map((x) => (
+          <ExamLine x={x} key={x.id} />
+        ))}
         <p>
           {tasks(focus).length} actividades · {due(s, focus).length} hábitos ·{" "}
           {day(focus).energy ?? day(focus).energyAM ?? "—"} % de energía
         </p>
-        <div className="mobileOnly">
+        <div className={monthly ? "" : "mobileOnly"}>
           {tasks(focus).map((t) => (
             <TaskLine t={t} key={t.id} />
           ))}
@@ -548,11 +722,63 @@ export function Week() {
           ))}
         </div>
       </Card>
-      <small>
-        La barra usa el día seleccionado para tareas sin fecha. Hoy y mañana
-        siempre se refieren a la fecha actual. Puedes arrastrar una actividad o
-        tocarla para cambiar fecha, duración y prioridad.
-      </small>
+      {scheduled.length > 0 && (
+        <details className="glass scheduleSummary">
+          <summary>
+            Actividades {monthly ? "del mes" : "de la semana"} ·{" "}
+            {scheduled.length}
+          </summary>
+          {scheduled.map((t) => (
+            <div className="row" key={t.id}>
+              <button
+                className="jumpExam"
+                onClick={() => {
+                  select(t.day);
+                  window.scrollTo(0, 0);
+                }}
+              >
+                {fmt(t.day, { day: "numeric", month: "short" })}
+              </button>
+              <TaskLine t={t} />
+            </div>
+          ))}
+        </details>
+      )}
+      <Card cls="examList">
+        <Heading title="Evaluaciones">
+          <button
+            className="pill"
+            onClick={() => openItem("exam", { day: focus })}
+          >
+            <Plus size={15} /> Añadir
+          </button>
+        </Heading>
+        {listed.map((x) => (
+          <div key={x.id} className="row">
+            <button
+              className="jumpExam"
+              aria-label={"Ir al " + fmt(x.day)}
+              onClick={() => {
+                select(x.day);
+                window.scrollTo({
+                  top: 0,
+                  behavior: s.settings.reduce ? "instant" : "smooth",
+                });
+              }}
+            >
+              {fmt(x.day, { day: "numeric", month: "short" })}
+            </button>
+            <ExamLine x={x} />
+          </div>
+        ))}
+        {!!pending.length && <h3>Sin fecha · {pending.length}</h3>}
+        {pending.map((x) => (
+          <ExamLine x={x} key={x.id} />
+        ))}
+        {!listed.length && !pending.length && (
+          <small>Sin evaluaciones pendientes.</small>
+        )}
+      </Card>
     </div>
   );
 }

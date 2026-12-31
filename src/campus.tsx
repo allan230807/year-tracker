@@ -1,3 +1,4 @@
+import { GardenWidget } from "./garden";
 import { useEffect, useState } from "react";
 import { CalendarPlus, GraduationCap, BookOpen, Check } from "lucide-react";
 import { academicStats, fmt, wd, add, seq, minOf, type Item } from "./core";
@@ -208,6 +209,7 @@ export function University() {
           Estrella universitaria ↗
         </button>
       </div>
+      {view === "Resumen" && <GardenWidget goal={2} />}
       <div className="stats">
         {[
           ["Promedio / 20", num(stats.avg)],

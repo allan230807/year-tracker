@@ -1,0 +1,958 @@
+.dateStrip {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--line);
+  background: #ffffff0a;
+  border-radius: 42px;
+  margin-left: auto;
+  touch-action: pan-y pinch-zoom;
+}
+.dateStrip .date {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin: 0;
+  font-size: clamp(17px, 1.4vw, 23px);
+  letter-spacing: -0.035em;
+  min-height: 44px;
+}
+.dayArrow {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+}
+.dayArrow svg {
+  width: 19px;
+}
+.dayArrow:active,
+.treeChoices button:active,
+.monthCell:active {
+  background: #ffffff20;
+}
+.home > .four {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.dayContent,
+.monthCard,
+.specimen {
+  touch-action: pan-y pinch-zoom;
+}
+.dayContent.future {
+  grid-template-columns: 1fr 1fr;
+}
+.home .dayContent .emptyAgenda:has(+ .nextExam) {
+  min-height: 0;
+  height: auto;
+  padding-block: 10px;
+}
+.monthTitle {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 44px;
+  font-size: 1.27rem;
+  letter-spacing: -0.04em;
+  font-weight: 570;
+}
+.monthTitle input[type="date"] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+.monthTitle input::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+.monthTitle:focus-within {
+  outline: 1px solid var(--line);
+  border-radius: 18px;
+}
+.monthGrid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+  animation: monthIn 0.24s ease-out;
+}
+@keyframes monthIn {
+  from {
+    opacity: 0.4;
+    translate: 0 4px;
+  }
+}
+.monthGrid > small {
+  text-transform: uppercase;
+  text-align: center;
+  font-size: 0.78rem;
+  letter-spacing: 0.09em;
+  padding: 7px 0;
+}
+.monthCell {
+  border-radius: 15px;
+  min-height: 94px;
+  background: #ffffff06;
+  padding: 7px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  border: 1px solid #ffffff0c;
+  transition: background 0.2s;
+}
+.monthCell b {
+  display: grid;
+  place-items: center;
+  font-weight: 510;
+  font-variant-numeric: tabular-nums;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+}
+.monthCell.other b {
+  opacity: 0.36;
+}
+.monthCell.current b {
+  background: #ffffff1f;
+  box-shadow: inset 0 0 0 1px #fff8;
+}
+.monthCell.chosen {
+  background: #ffffff13;
+  border-color: #ffffff40;
+}
+.monthCell.chosen b {
+  background: white;
+  color: #18141b;
+}
+.cellPreview {
+  display: grid;
+  gap: 3px;
+  width: 100%;
+}
+.cellPreview span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 0.81rem;
+  background: #94c4ff24;
+  border-radius: 6px;
+  padding: 3px 6px;
+}
+.cellPreview .testTitle {
+  background: #ff8a9126;
+  color: #ffdbda;
+}
+.calendarKey,
+.calendarKey span,
+.eventDots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.calendarKey {
+  gap: 16px;
+  font-size: 0.81rem;
+  margin-top: 15px;
+  color: var(--dim);
+}
+.eventDots {
+  height: 6px;
+  gap: 3px;
+}
+.eventDots i,
+.calendarKey i {
+  display: block;
+  background: #a9ccff;
+  border-radius: 50%;
+  width: 6px;
+  height: 6px;
+}
+.eventDots .testDot,
+.calendarKey .testDot {
+  background: #ff9096;
+}
+.eventDots .maybeDot,
+.calendarKey .maybeDot {
+  background: #ffcf89;
+}
+.eventDots .doneDot {
+  opacity: 0.4;
+}
+.examLine,
+.nextExam {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  padding: 12px 10px;
+  border-radius: 15px;
+  background: #ffb49f0b;
+  font-weight: 520;
+  overflow-wrap: anywhere;
+  margin-top: 8px;
+}
+.examLine svg,
+.nextExam svg {
+  color: #ffb4b3;
+  flex-shrink: 0;
+}
+.examLine small,
+.nextExam small {
+  display: block;
+  font-size: 0.81rem;
+  margin-block: 3px;
+}
+.nextExam {
+  font-size: 0.9rem;
+}
+.examList .examLine {
+  min-width: 0;
+  flex: 1;
+}
+.jumpExam {
+  width: 65px;
+  min-height: 48px;
+  border-radius: 15px;
+  text-align: center;
+  background: #ffffff0f;
+  font-weight: 560;
+}
+.jobs .examLine {
+  font-size: 0.8rem;
+  display: block;
+  padding: 5px;
+}
+.planDay .captureWrap {
+  max-width: 700px;
+}
+.planDay .taskbody {
+  min-width: 0;
+}
+.bonsaiWidget,
+.gallery {
+  overflow: hidden;
+  isolation: isolate;
+  border-color: #ffffff30;
+  background:
+    radial-gradient(
+      ellipse at 78% 50%,
+      color-mix(in srgb, var(--leaf) 17%, transparent),
+      transparent 57%
+    ),
+    linear-gradient(118deg, #37333c75, #141218aa);
+  transition: background 0.5s;
+}
+.bonsaiWidget {
+  padding: 0;
+  position: relative;
+  display: grid;
+  width: 100%;
+  min-height: 144px;
+}
+.widgetInner {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  align-items: center;
+  width: 100%;
+  padding: 6px var(--pad);
+  text-align: left;
+}
+.plantLabel {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  padding: 8px 0 8px 6px;
+}
+.plantLabel small,
+.plate,
+.plantInfo > small {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.72rem;
+  font-weight: 610;
+  text-transform: uppercase;
+  letter-spacing: 0.17em;
+  color: var(--leaf);
+}
+.plantLabel strong,
+.plantInfo h2 {
+  font:
+    475 clamp(1.65rem, 2.3vw, 2.7rem)/1.1 "Newsreader Variable",
+    Georgia,
+    serif;
+  letter-spacing: -0.04em;
+  margin: 3px 0 0;
+}
+.plantLabel > span {
+  font-size: 0.9rem;
+  color: var(--dim);
+}
+.plantMeter {
+  display: block;
+  border-radius: 20px;
+  background: #ffffff1c;
+  height: 5px;
+  overflow: hidden;
+  margin-top: 6px;
+}
+.plantLabel .plantMeter {
+  width: min(180px, 100%);
+}
+.plantMeter > span {
+  display: block;
+  height: 100%;
+  background: var(--leaf);
+  border-radius: 20px;
+  transition: width 0.5s;
+}
+.plantArt {
+  display: grid;
+  position: relative;
+  place-items: center;
+  margin: auto;
+  aspect-ratio: 1;
+  width: 100%;
+  isolation: isolate;
+}
+.widgetInner .plantArt {
+  width: min(100%, 162px);
+}
+.plantArt img {
+  display: block;
+  filter: drop-shadow(0 9px 6px #06041259);
+  object-fit: contain;
+  position: absolute;
+  bottom: 2%;
+  transition: width 0.8s ease-out;
+}
+.lunar {
+  position: absolute;
+  inset: 5%;
+  border-radius: 50%;
+  border: 1px solid #ffffff20;
+  background: radial-gradient(
+    circle at 58% 38%,
+    color-mix(in srgb, var(--leaf) 18%, transparent),
+    transparent 70%
+  );
+  box-shadow:
+    0 0 0 8px #ffffff04,
+    0 0 0 9px #ffffff0a;
+}
+.plantArt:after {
+  content: "";
+  position: absolute;
+  bottom: 2%;
+  width: 86%;
+  height: 8%;
+  background: radial-gradient(ellipse, #03020baf, transparent 70%);
+  z-index: -1;
+}
+.gallery {
+  display: grid;
+  grid-template-columns: 1.22fr 1fr;
+  gap: clamp(20px, 4vw, 72px);
+  align-items: center;
+  background:
+    radial-gradient(
+      ellipse at 24% 36%,
+      color-mix(in srgb, var(--leaf) 17%, transparent),
+      transparent 56%
+    ),
+    linear-gradient(125deg, #131119c9, #19172078);
+  padding: clamp(18px, 3vw, 49px);
+}
+.specimen > .row {
+  font-size: 0.89rem;
+  color: var(--dim);
+  font-style: italic;
+}
+.specimen .plate {
+  font-style: normal;
+}
+.plantStage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.plantStage button.round {
+  width: 44px;
+  height: 44px;
+  position: absolute;
+  left: 0;
+  z-index: 1;
+}
+.plantStage button.round:last-child {
+  left: auto;
+  right: 0;
+}
+.plantFrame {
+  width: min(90%, 430px);
+  margin: 14px auto;
+}
+.plantInfo {
+  display: grid;
+  gap: 14px;
+}
+.plantInfo h2 {
+  font-size: clamp(2.25rem, 4vw, 4.8rem);
+  margin: 0;
+}
+.plantInfo p {
+  margin: 0 0 10px;
+  line-height: 1.64;
+}
+.plantInfo .plantMeter {
+  height: 8px;
+  margin: 0;
+}
+.treeChoices {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+.treeChoices button {
+  display: grid;
+  place-items: center;
+  background: #ffffff09;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 5px;
+  min-width: 0;
+}
+.treeChoices button[aria-pressed="true"] {
+  border-color: var(--leaf);
+  background: #ffffff15;
+}
+.treeChoices img {
+  width: clamp(44px, 7vw, 70px);
+}
+.mobileLink.mobileOnly {
+  display: none;
+}
+
+@media (min-width: 951px) {
+  .home > .hero {
+    grid-template-columns: 1.28fr 1fr;
+  }
+  .home > .hero .plantLabel strong {
+    font-size: clamp(22px, 2vw, 37px);
+  }
+  .dayContent .nextExam {
+    min-height: 52px;
+  }
+  .planner {
+    grid-template-columns: minmax(0, 1.75fr) minmax(310px, 1fr);
+    align-items: start;
+  }
+  .planner > .row {
+    grid-column: 1/-1;
+  }
+  .planner > .monthCard {
+    grid-row: 2/5;
+  }
+  .planner:has(.week) {
+    grid-template-columns: 1fr 1fr;
+  }
+  .planner:has(.week) > .monthCard {
+    grid-column: 1/-1;
+    grid-row: auto;
+  }
+  .planner .planDay > .spread {
+    flex-wrap: wrap;
+  }
+  .monthCell:hover {
+    background: #ffffff1a;
+  }
+  .monthGrid .eventDots {
+    display: none;
+  }
+  .campus .widgetInner,
+  .stack:not(.home) > .bonsaiWidget .widgetInner {
+    grid-template-columns: 1fr auto;
+  }
+  .stack > .bonsaiWidget .plantArt {
+    width: 130px;
+  }
+}
+@media (max-width: 950px) {
+  .layout {
+    margin-top: calc(18px + env(safe-area-inset-top));
+    margin-bottom: calc(100px + env(safe-area-inset-bottom));
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+  .home > .hero {
+    grid-template-columns: 1fr 1fr;
+  }
+  .widgetInner .plantArt {
+    width: min(125px, 100%);
+  }
+  .gallery {
+    grid-template-columns: 1fr;
+    background:
+      radial-gradient(
+        ellipse at 50% 20%,
+        color-mix(in srgb, var(--leaf) 19%, transparent),
+        transparent 55%
+      ),
+      #1a1821a1;
+  }
+  .plantInfo {
+    gap: 9px;
+  }
+  .gallery .plantFrame {
+    width: min(82%, 375px);
+  }
+  .plantInfo h2 {
+    font-size: 2.5rem;
+  }
+  .monthCell {
+    align-items: center;
+    min-height: 52px;
+    padding: 5px 0;
+    gap: 3px;
+  }
+  .cellPreview {
+    display: none;
+  }
+  .monthGrid {
+    gap: 3px;
+  }
+  .monthCard.glass {
+    padding: 12px;
+  }
+  .monthCard.glass > .monthHead {
+    margin-bottom: 2px;
+  }
+  .monthHead .round,
+  .dialogBody > .row .round,
+  header .round.big {
+    width: 44px;
+    height: 44px;
+  }
+  .planner > .row .pill {
+    height: 44px;
+  }
+  .eventDots i {
+    width: 5px;
+    height: 5px;
+  }
+  .tabs {
+    overflow-x: auto;
+    max-width: 100%;
+    scrollbar-width: none;
+  }
+  .tabs button {
+    min-height: 37px;
+  }
+  .capture input::placeholder {
+    font-size: 15px;
+  }
+  .capture button {
+    display: grid;
+    place-items: center;
+    min-width: 40px;
+    min-height: 40px;
+  }
+  .capture {
+    gap: 4px;
+    padding: 5px 6px;
+  }
+  .tick {
+    position: relative;
+  }
+  .tick:before {
+    content: "";
+    position: absolute;
+    inset: -11px;
+    border-radius: 50%;
+  }
+  .pill,
+  .solid,
+  .sleepTile button,
+  .glasses button {
+    min-height: 42px;
+  }
+  .sleepTile button.full {
+    margin: 0;
+  }
+  .app:has(input:focus:not([type="range"], [type="checkbox"]), textarea:focus)
+    nav.glass {
+    visibility: hidden;
+  }
+  aside {
+    bottom: calc(90px + env(safe-area-inset-bottom));
+  }
+  .dateStrip .date {
+    font-size: 16px;
+  }
+  .home > .four {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .layout .glass:not(nav) {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  main > div[style] {
+    will-change: auto;
+  }
+}
+@media (max-width: 690px) {
+  html {
+    -webkit-text-size-adjust: 100%;
+    --pad: 16px;
+  }
+  button {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  header {
+    align-items: center;
+    margin: 0 2px 10px;
+  }
+  .homeHeader {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    row-gap: 6px;
+  }
+  .homeHeader > .row {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .dateStrip {
+    grid-column: 1/-1;
+    grid-row: 2;
+    justify-content: space-between;
+    width: 100%;
+    border: 0;
+    background: none;
+  }
+  .dateStrip .date {
+    font-size: clamp(15px, 4.35vw, 19px);
+    font-weight: 540;
+  }
+  .dateStrip .dayArrow {
+    background: #ffffff0b;
+    border: 1px solid #ffffff1e;
+    width: 41px;
+    height: 41px;
+  }
+  .homeHeader h1 {
+    font-size: clamp(27px, 7.8vw, 36px);
+  }
+  .home > .hero,
+  .dayContent.future {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .home > .hero .energy {
+    padding: 12px 17px 14px;
+  }
+  .home .energy > .spread:first-child {
+    margin: 0;
+  }
+  .energy .liquidRange {
+    margin: 0 0 3px;
+  }
+  .rail {
+    height: 24px;
+  }
+  .home .focus {
+    font-size: 13px;
+  }
+  .bonsaiWidget {
+    min-height: 0;
+  }
+  .widgetInner {
+    padding: 2px 14px;
+    grid-template-columns: 1fr 40%;
+  }
+  .widgetInner .plantArt {
+    width: min(116px, 100%);
+  }
+  .plantLabel strong {
+    font-size: clamp(20px, 6.7vw, 28px);
+  }
+  .plantLabel {
+    gap: 4px;
+  }
+  .plantLabel small {
+    font-size: 10px;
+  }
+  .plantLabel .plantMeter {
+    height: 4px;
+  }
+  .plantInfo h2 {
+    font-size: clamp(31px, 9vw, 42px);
+  }
+  .plantInfo .pill,
+  .plantInfo .solid {
+    flex: 1;
+    white-space: nowrap;
+    padding-inline: 7px;
+  }
+  .gallery {
+    padding: 16px;
+    gap: 18px;
+  }
+  .gallery .plantFrame {
+    margin: 6px auto;
+  }
+  .plantStage button.round {
+    width: 39px;
+    height: 39px;
+  }
+  .treeChoices {
+    gap: 9px;
+  }
+  .treeChoices button {
+    padding: 6px;
+    border-radius: 14px;
+  }
+  .treeChoices img {
+    width: clamp(41px, 12vw, 64px);
+  }
+  .monthCard.glass {
+    padding: 10px 7px 15px;
+  }
+  .monthHead {
+    margin: 0 4px;
+  }
+  .monthTitle {
+    font-size: 1.14rem;
+  }
+  .monthGrid {
+    gap: 2px;
+  }
+  .monthCell {
+    padding: 3px 0;
+    min-height: 45px;
+    border-radius: 13px;
+    border-color: transparent;
+    background: transparent;
+  }
+  .monthCell b {
+    font-size: 15px;
+    width: 29px;
+    height: 29px;
+  }
+  .calendarKey {
+    gap: 12px;
+    font-size: 0.77rem;
+  }
+  .planner > .row .tabs button {
+    padding-inline: 19px;
+  }
+  .planDay .captureWrap {
+    margin: 0 -6px;
+  }
+  .planDay .glass.capture {
+    background: #18172267;
+  }
+  .planDay .badge {
+    font-size: 0.8rem;
+    padding: 7px 10px;
+  }
+  .planDay .row.wrap {
+    gap: 5px;
+  }
+  .planner .wdate {
+    gap: 5px;
+  }
+  .app nav.glass {
+    width: calc(100% - 24px);
+    padding: 5px;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    gap: 2px;
+    background: #22212bdb;
+  }
+  .app nav.glass .wideNav {
+    display: none;
+  }
+  .app nav.glass button {
+    font-size: clamp(10px, 2.8vw, 12px);
+    height: 54px;
+    gap: 3px;
+  }
+  .app nav.glass button svg {
+    width: 22px;
+    height: 22px;
+  }
+  nav.inMore .moreNav {
+    background: #ffffff21;
+  }
+  .mobileLink.mobileOnly {
+    display: flex;
+  }
+  dialog {
+    width: 100%;
+    max-width: 100%;
+    max-height: calc(100dvh - 18px - env(safe-area-inset-top));
+    margin: auto 0 0;
+    border-radius: 26px 26px 0 0;
+    overscroll-behavior: contain;
+  }
+  dialog[open] {
+    animation: slidePanel 0.22s ease-out;
+  }
+  @keyframes slidePanel {
+    from {
+      opacity: 0.5;
+      transform: translateY(70px);
+    }
+  }
+  .dialogBody {
+    padding: 12px 17px calc(24px + env(safe-area-inset-bottom));
+    border-radius: 26px 26px 0 0;
+  }
+  .dialogBody > .row:first-child {
+    position: sticky;
+    top: 0;
+    z-index: 4;
+    background: #3d303bee;
+    backdrop-filter: blur(16px);
+    margin: -12px -17px 11px;
+    padding: 11px 17px;
+    border-bottom: 1px solid #ffffff18;
+  }
+  .dialogBody input,
+  .dialogBody select,
+  .dialogBody textarea {
+    font-size: 16px;
+    max-width: 100%;
+  }
+  .dialogBody .two {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dialogBody label {
+    min-width: 0;
+  }
+  .dialogBody form input[type="date"],
+  .dialogBody form input[type="time"] {
+    padding-inline: 6px;
+    min-height: 46px;
+  }
+  .dialogBody > .row .round {
+    flex-shrink: 0;
+  }
+  .dialogBody form button.solid {
+    min-height: 47px;
+  }
+  .home > .three > * {
+    animation-duration: 0.28s;
+    animation-delay: 0 !important;
+  }
+  .dashCard .inside {
+    max-height: none;
+    overflow: visible;
+  }
+  .taskbody {
+    overflow-wrap: anywhere;
+  }
+  .nextExam {
+    margin-top: 10px;
+  }
+  .emptyAgenda .pill {
+    min-height: 40px;
+  }
+  .layout {
+    width: calc(100% - 24px);
+  }
+}
+@media (max-width: 365px) {
+  .dayArrow {
+    flex-shrink: 0;
+  }
+  .dateStrip .date {
+    font-size: 14px;
+  }
+  .home > .four .mini {
+    padding: 11px 7px;
+    gap: 5px;
+  }
+  .mini > svg {
+    width: 18px;
+  }
+  .glasses {
+    gap: 3px;
+  }
+  .calendarKey {
+    font-size: 10px;
+    gap: 8px;
+  }
+  .monthTitle {
+    font-size: 14px;
+  }
+  .planner .monthHead {
+    gap: 2px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .monthGrid,
+  dialog[open] {
+    animation: none;
+  }
+}
+
+.scheduleSummary summary {
+  cursor: pointer;
+  font-weight: 560;
+  padding-block: 6px;
+}
+.scheduleSummary .task {
+  flex: 1;
+  min-width: 0;
+}
+.scheduleSummary .jumpExam {
+  flex-shrink: 0;
+}
+@media (min-width: 951px) {
+  .dayContent .emptyAgenda:has(+ .nextExam) .calendarTile {
+    display: none;
+  }
+  .dayContent .emptyAgenda:has(+ .nextExam) {
+    padding-block: 18px;
+  }
+  .planner:has(.week) .scheduleSummary {
+    display: none;
+  }
+}
+@media (max-width: 690px) {
+  .home .energy,
+  .dayContent .glass {
+    contain: layout;
+  }
+  .dateStrip .dayArrow {
+    height: 44px;
+    width: 44px;
+  }
+  .dayContent .nextExam {
+    line-height: 1.35;
+  }
+  .plantLabel strong {
+    font-size: clamp(20px, 6vw, 27px);
+  }
+  .plantInfo p {
+    line-height: 1.48;
+  }
+  .dialogBody .two input[type="number"] {
+    padding-inline: 9px;
+  }
+  .app nav.glass {
+    box-shadow:
+      0 5px 18px #0003,
+      inset 0 1px 1px #ffffff35;
+  }
+}

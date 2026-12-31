@@ -1,3 +1,8 @@
+import { ChevronLeft, ChevronRight, Trees } from "lucide-react";
+import { focus, setFocus } from "./store";
+import { add } from "./core";
+import { GardenWidget, Garden } from "./garden";
+import { useSwipe } from "./swipe";
 import { createRoot } from "react-dom/client";
 import { useEffect, useState, useRef, type ReactNode } from "react";
 import { motion, MotionConfig } from "motion/react";
@@ -24,6 +29,7 @@ import {
 import "@fontsource-variable/inter";
 import "@fontsource-variable/newsreader";
 import "./styles.css";
+import "./mobile.css";
 import {
   useTick,
   locked,
@@ -84,10 +90,21 @@ const glyphs = [
   Brain,
   Ellipsis,
 ];
-const extra = ["Hábitos", "Bienestar", "Micrometas", "Revisión", "Ajustes"];
+const extra = [
+  "Hábitos",
+  "Bienestar",
+  "Micrometas",
+  "Revisión",
+  "Ajustes",
+  "Mi jardín",
+];
 function Dock() {
   return (
-    <nav className="glass">
+    <nav
+      className={
+        "glass" + (["Estrellas", "Mente"].includes(page) ? " inMore" : "")
+      }
+    >
       {panels.map((x, i) => {
         const Icon = glyphs[i],
           active =
@@ -97,9 +114,18 @@ function Dock() {
         return (
           <button
             key={x}
-            aria-label={x}
+            className={
+              ["Estrellas", "Mente"].includes(x)
+                ? "wideNav"
+                : x === "Más"
+                  ? "moreNav"
+                  : ""
+            }
+            aria-label={x === "Semana" ? "Agenda · Semana y mes" : x}
             aria-current={active ? "page" : undefined}
-            onClick={() => go(x)}
+            onClick={() =>
+              x === "Semana" && page === "Hoy" ? jump(focus) : go(x)
+            }
           >
             {active && (
               <motion.span
@@ -109,59 +135,163 @@ function Dock() {
               />
             )}
             <Icon />
-            <span>{x === "Universidad" ? "Uni" : x}</span>
+            <span>
+              {x === "Universidad" ? "Uni" : x === "Semana" ? "Agenda" : x}
+            </span>
           </button>
         );
       })}
     </nav>
   );
 }
+function DateStrip() {
+  const shift = (n: number) => setFocus(add(focus, n));
+  const swipe = useSwipe(shift);
+  return (
+    <div className="dateStrip" {...swipe}>
+      <button
+        className="dayArrow"
+        aria-label="Día anterior"
+        onClick={() => shift(-1)}
+      >
+        <ChevronLeft />
+      </button>
+      <button
+        className="date"
+        onClick={() => jump(focus)}
+        aria-label={"Abrir calendario · " + fmt(focus)}
+      >
+        <motion.span
+          initial={{ opacity: 0.3, y: 3 }}
+          animate={{ opacity: 1, y: 0 }}
+          key={focus}
+        >
+          {cap(fmt(focus, { weekday: "long", day: "numeric", month: "long" }))}
+        </motion.span>
+      </button>
+      <button
+        className="dayArrow"
+        aria-label="Día siguiente"
+        onClick={() => shift(1)}
+      >
+        <ChevronRight />
+      </button>
+    </div>
+  );
+}
 function Home() {
   const [level, set] = useState<number | null>(null);
   const band = level == null ? null : level <= 20 ? 20 : level <= 40 ? 40 : 100;
-  const moves = useMemo(() => forecast(s, today, band), [s, today, band]);
+  const moves = useMemo(
+    () => (focus === today ? forecast(s, today, band) : []),
+    [s, today, focus, band],
+  );
+  const swipe = useSwipe((n) => setFocus(add(focus, n)));
+  // Keep the annual map and charts out of the slider's frame-by-frame updates.
+  const reports = useMemo(
+    () =>
+      focus === today ? (
+        <>
+          <StarsMini />
+          <Focus />
+          <Heat />
+        </>
+      ) : null,
+    [s, today, focus],
+  );
+  const diary = useMemo(
+    () => (
+      <>
+        <HabitsToday d={focus} />
+        {focus <= today && <Health d={focus} />}
+      </>
+    ),
+    [s, today, focus],
+  );
+  const plan = useMemo(
+    () => <Agenda d={focus} moves={moves} />,
+    [s, focus, today, moves],
+  );
 
   return (
     <div className="stack home">
-      <Capture />
-      <div className="hero">
-        <Energy level={level} set={set} moves={moves} />
-        <StarsMini />
+      <Capture base={focus} />
+      {focus === today ? (
+        <div className="hero">
+          <Energy level={level} set={set} moves={moves} />
+          <GardenWidget />
+        </div>
+      ) : (
+        <div className="row spread">
+          <button className="pill" onClick={() => setFocus(today)}>
+            Volver a hoy
+          </button>
+          <button className="pill" onClick={() => jump(focus)}>
+            Abrir calendario
+          </button>
+        </div>
+      )}
+      <div
+        className={"three dayContent" + (focus > today ? " future" : "")}
+        key={focus}
+        {...swipe}
+      >
+        {plan}
+        {diary}
       </div>
-      <div className="three">
-        <Agenda moves={moves} />
-        <HabitsToday />
-        <Health />
-      </div>
-      <Focus />
-      <Heat />
-      <div className="row spread wrap">
-        <button
-          className="pill"
-          onClick={() =>
-            openItem("review", { title: "Cierre · " + fmt(today) })
-          }
-        >
-          Cerrar el día <ArrowUpRight size={15} />
-        </button>
-        <button className="pill" onClick={() => go("Gráficos")}>
-          Gráficos y balance <ChartNoAxesColumn size={17} />
-        </button>
-      </div>
+      {focus === today && (
+        <>
+          {reports}
+          <div className="row spread wrap">
+            <button
+              className="pill"
+              onClick={() =>
+                openItem("review", { title: "Cierre · " + fmt(today) })
+              }
+            >
+              Cerrar el día <ArrowUpRight size={15} />
+            </button>
+            <button className="pill" onClick={() => go("Gráficos")}>
+              Gráficos y balance <ChartNoAxesColumn size={17} />
+            </button>
+          </div>
+        </>
+      )}
     </div>
   );
 }
 function More() {
-  const symbols = [CheckCircle2, Activity, Target, History, Settings];
+  const symbols = [CheckCircle2, Activity, Target, History, Settings, Trees];
   const detail = [
     "Días, frecuencia y seguimiento",
     "Energía, sueño y ejercicio",
     "Proyectos e intereses personales",
     "Cierres y ajustes de estrategia",
     "Apariencia, copias y datos",
+    "Los cuatro bonsáis de tus metas",
   ];
   return (
     <div className="two">
+      <button
+        className="glass feature mobileOnly mobileLink"
+        onClick={() => go("Estrellas")}
+      >
+        <Star />
+        <span>
+          Estrellas<small>Metas y submetas</small>
+        </span>
+        <ArrowUpRight />
+      </button>
+      <button
+        className="glass feature mobileOnly mobileLink"
+        onClick={() => go("Mente")}
+      >
+        <Brain />
+        <span>
+          Mente<small>Cuaderno e ideas</small>
+        </span>
+        <ArrowUpRight />
+      </button>
       {extra.map((x, i) => {
         const Icon = symbols[i];
         return (
@@ -586,20 +716,35 @@ function App() {
   const h = new Date().getHours();
   const title =
     page === "Hoy"
-      ? (h < 5
-          ? "Buenas noches"
-          : h < 12
-            ? "Buenos días"
-            : h < 19
-              ? "Buenas tardes"
-              : "Buenas noches") +
-        ", " +
-        s.settings.name
+      ? focus !== today
+        ? focus === add(today, 1)
+          ? "Mañana"
+          : focus === add(today, -1)
+            ? "Ayer"
+            : cap(
+                fmt(focus, {
+                  weekday: "long",
+                  year: "numeric",
+                  month: "short",
+                  day: "numeric",
+                }),
+              )
+        : (h < 5
+            ? "Buenas noches"
+            : h < 12
+              ? "Buenos días"
+              : h < 19
+                ? "Buenas tardes"
+                : "Buenas noches") +
+          ", " +
+          s.settings.name
       : page === "Estrellas"
         ? names[star]
         : page === "Año"
           ? "Tu año"
-          : page;
+          : page === "Semana"
+            ? "Calendario"
+            : page;
   const settings = s.settings;
   const reduced =
     settings.reduce ||
@@ -622,23 +767,26 @@ function App() {
         <div className="layout">
           <Dock />
           <main>
-            <header>
+            <header className={page === "Hoy" ? "homeHeader" : ""}>
               <div>
                 <button className="brand" onClick={() => go("Hoy")}>
                   NORTE <span>/</span> 2027
                 </button>
                 <h1>{title}</h1>
               </div>
+              {page === "Hoy" && <DateStrip />}
               <div className="row">
-                <button className="date" onClick={() => jump(today)}>
-                  {cap(
-                    fmt(today, {
-                      weekday: "long",
-                      day: "numeric",
-                      month: "long",
-                    }),
-                  )}
-                </button>
+                {page !== "Hoy" && page !== "Semana" && (
+                  <button className="date" onClick={() => jump(today)}>
+                    {cap(
+                      fmt(today, {
+                        weekday: "long",
+                        day: "numeric",
+                        month: "long",
+                      }),
+                    )}
+                  </button>
+                )}
                 <button
                   className="round big"
                   aria-label="Captura rápida y búsqueda"
@@ -673,6 +821,8 @@ function App() {
               <Suspense fallback={<Card>Preparando gráficos…</Card>}>
                 {page === "Hoy" ? (
                   <Home />
+                ) : page === "Mi jardín" ? (
+                  <Garden />
                 ) : page === "Semana" ? (
                   <Week />
                 ) : page === "Estrellas" ? (

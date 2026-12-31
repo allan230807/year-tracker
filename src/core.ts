@@ -39,6 +39,7 @@ export type Task = {
   priority?: boolean;
   until?: string;
   note?: string;
+  examBlock?: boolean;
   effort?: number;
   implicit?: boolean;
 };
@@ -120,6 +121,7 @@ export type State = {
   items: Item[];
   steps: Record<string, Evidence>;
   settings: {
+    treeHours?: Record<number, number>;
     name: string;
     color: string;
     glass: number;

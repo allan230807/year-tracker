@@ -85,15 +85,11 @@ export function Energy({
       <div className="scale liquidRange">
         <div className="rail">
           <motion.i
-            animate={{ scaleX: value / 100 }}
+            initial={false}
+            animate={{ width: value + "%" }}
             transition={{ type: "spring", stiffness: 520, damping: 38 }}
           />
         </div>
-        <motion.div
-          className="thumb"
-          animate={{ left: value + "%", scale: level == null ? 1 : 1.19 }}
-          transition={{ type: "spring", stiffness: 660, damping: 42 }}
-        />
         <input
           type="range"
           aria-label="Nivel de energía"
@@ -136,12 +132,12 @@ export function Energy({
     </Card>
   );
 }
-export function HabitsToday() {
-  const hs = due(s, today),
-    pending = hs.filter((h) => !done(s, today, h));
+export function HabitsToday({ d = today }: { d?: string }) {
+  const hs = due(s, d),
+    pending = hs.filter((h) => !done(s, d, h));
   return (
     <Card cls="dashCard">
-      <Heading title="Hábitos de hoy">
+      <Heading title={d === today ? "Hábitos de hoy" : "Hábitos"}>
         <button className="light" onClick={() => go("Hábitos")}>
           {hs.length - pending.length}/{hs.length}
           <ArrowUpRight size={16} />
@@ -175,17 +171,19 @@ export function HabitsToday() {
                   </span>
                   {h.title}
                 </button>
-                <Tick
-                  checked={false}
-                  label={"Marcar " + h.title}
-                  click={() =>
-                    setDay(
-                      { checks: [...(day().checks || []), h.id] },
-                      today,
-                      h.title + " · Listo",
-                    )
-                  }
-                />
+                {d <= today && (
+                  <Tick
+                    checked={false}
+                    label={"Marcar " + h.title}
+                    click={() =>
+                      setDay(
+                        { checks: [...(day(d).checks || []), h.id] },
+                        d,
+                        h.title + " · Listo",
+                      )
+                    }
+                  />
+                )}
               </motion.div>
             );
           })}
@@ -198,7 +196,7 @@ export function HabitsToday() {
               <Blank>
                 {hs.length
                   ? "Completaste todos tus hábitos"
-                  : "Sin hábitos para hoy"}
+                  : "Sin hábitos este día"}
               </Blank>
             </motion.div>
           )}
@@ -474,12 +472,12 @@ export function Vitals({ d }: { d: string }) {
 export function vitals(d = today) {
   pop("Bienestar · " + fmt(d), <Vitals d={d} />);
 }
-function SleepWeek() {
+function SleepWeek({ base }: { base: string }) {
   return (
     <div className="stack">
       <div className="sleepweek">
         {seq(7).map((i) => {
-          const d = add(today, i - 6),
+          const d = add(base, i - 6),
             v = day(d).sleep;
           return (
             <button key={d} title={fmt(d)} onClick={() => vitals(d)}>
@@ -495,7 +493,7 @@ function SleepWeek() {
                         Math.max(
                           540,
                           ...seq(7).map(
-                            (k) => day(add(today, k - 6)).sleep || 0,
+                            (k) => day(add(base, k - 6)).sleep || 0,
                           ),
                         )) *
                         100 +
@@ -511,14 +509,14 @@ function SleepWeek() {
           );
         })}
       </div>
-      <button className="solid" onClick={() => vitals()}>
-        Registrar sueño de hoy
+      <button className="solid" onClick={() => vitals(base)}>
+        Registrar sueño · {fmt(base)}
       </button>
     </div>
   );
 }
-export function Health() {
-  const { water = 0, sleep, mood, filled } = day(),
+export function Health({ d = today }: { d?: string }) {
+  const { water = 0, sleep, mood, filled } = day(d),
     { glass, water: target } = s.settings;
   const cups = Math.ceil(target / glass);
   const ordered = [
@@ -529,7 +527,7 @@ export function Health() {
     const has = slots.includes(i);
     const next = has ? slots.filter((a) => a !== i) : [...slots, i];
     const amount = has ? Math.max(0, water - glass) : water + glass;
-    setDay({ water: amount, filled: next }, today, amount + " ml de agua");
+    setDay({ water: amount, filled: next }, d, amount + " ml de agua");
   }
   return (
     <div className="wellStack">
@@ -575,7 +573,7 @@ export function Health() {
       <Card cls="sleepTile">
         <button
           className="row spread full"
-          onClick={() => pop("Sueño · últimos 7 días", <SleepWeek />)}
+          onClick={() => pop("Sueño · últimos 7 días", <SleepWeek base={d} />)}
         >
           <span className="inline">
             <Moon size={18} />
@@ -583,7 +581,7 @@ export function Health() {
           </span>
           <strong>{sleep == null ? "Registrar" : duration(sleep)} ↗</strong>
         </button>
-        <button className="row spread full" onClick={() => vitals()}>
+        <button className="row spread full" onClick={() => vitals(d)}>
           <span className="inline">
             <Smile size={18} />
             Ánimo

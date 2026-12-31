@@ -1,3 +1,4 @@
+import { isExamBlock } from "./calendar";
 import { lazy, Suspense, useState, useRef, useEffect } from "react";
 const Markdown = lazy(() => import("react-markdown"));
 import { Plus, CalendarPlus, Paperclip, Search, Mic } from "lucide-react";
@@ -267,12 +268,13 @@ function Editor({ base }: { base: Item }) {
           if (idx < 0) d.items.unshift(entry);
           else d.items[idx] = entry;
           if (kind === "exam") {
-            const t = d.tasks.find((t) => t.note === r.id);
+            const t = d.tasks.find((t) => isExamBlock(t, base));
             if (r.status === "Pendiente") {
               const linked = {
                 day: r.day,
                 title: r.title,
                 fixed: true,
+                examBlock: true,
                 goal: 2,
                 note: r.id,
               };
@@ -286,7 +288,13 @@ function Editor({ base }: { base: Item }) {
                   time: "",
                   done: false,
                 });
-            } else if (t && r.status === "Calificada") t.done = true;
+            } else if (t && r.status === "Calificada")
+              Object.assign(t, {
+                done: true,
+                examBlock: true,
+                day: r.day,
+                title: r.title,
+              });
             else if (t) d.tasks = d.tasks.filter((x) => x.id !== t.id);
           }
         }, "Registro guardado");
@@ -308,21 +316,36 @@ function Editor({ base }: { base: Item }) {
           <input
             type="date"
             required={r.status !== "Sin fecha"}
-            disabled={r.status === "Sin fecha"}
             max={
               kind === "session"
                 ? new Date().toLocaleDateString("sv-SE")
                 : undefined
             }
             value={r.status === "Sin fecha" ? "" : r.day}
-            onChange={(e) => patch({ day: e.target.value })}
+            onChange={(e) =>
+              patch({
+                day: e.target.value,
+                ...(kind === "exam" &&
+                r.status === "Sin fecha" &&
+                e.target.value
+                  ? { status: "Pendiente" }
+                  : {}),
+              })
+            }
           />
         </Field>
         {spec.states && (
           <Field label="Estado o tipo">
             <select
               value={r.status}
-              onChange={(e) => patch({ status: e.target.value })}
+              onChange={(e) =>
+                patch({
+                  status: e.target.value,
+                  ...(kind === "exam" && e.target.value === "Sin fecha"
+                    ? { day: "" }
+                    : {}),
+                })
+              }
             >
               {spec.states.map((x) => (
                 <option key={x}>{x}</option>
@@ -417,7 +440,9 @@ function Editor({ base }: { base: Item }) {
                         ? grade
                         : r[k] === 0
                           ? ""
-                          : r[k]
+                          : kind === "exam" && k === "value"
+                            ? +r[k].toFixed(2)
+                            : r[k]
                     }
                     placeholder="0"
                     onChange={(e) => {
@@ -553,7 +578,7 @@ function Editor({ base }: { base: Item }) {
               change((d) => {
                 d.items = d.items.filter((x) => x.id !== r.id);
                 if (kind === "exam")
-                  d.tasks = d.tasks.filter((t) => t.note !== r.id);
+                  d.tasks = d.tasks.filter((t) => !isExamBlock(t, base));
               }, "Registro eliminado")
             }
           />

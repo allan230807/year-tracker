@@ -69,7 +69,8 @@ export function Focus() {
         </Heading>
         <div className="row spread">
           <h2>
-            {hours(mins(s, today)).toLocaleString("es-ES")} h <small>hoy</small>
+            {hours(mins(s, today, goal)).toLocaleString("es-ES")} h{" "}
+            <small>hoy · {names[goal]}</small>
           </h2>
           {timer && <Stopwatch start={timer.start} />}
         </div>
@@ -79,7 +80,7 @@ export function Focus() {
           value={goal}
           onChange={(e) => G(+e.target.value)}
         >
-          {[2, 1, 3].map((g) => (
+          {[2, 1, 3, 0].map((g) => (
             <option key={g} value={g}>
               {names[g]}
             </option>
@@ -129,7 +130,7 @@ export function Focus() {
       </Card>
       <Suspense fallback={<Card>Horas de los últimos 7 días</Card>}>
         <Plot
-          title="Dedicación diaria · 7 días"
+          title="Estudio y negocio · 7 días"
           fields={["Horas"]}
           rows={rows}
         />
