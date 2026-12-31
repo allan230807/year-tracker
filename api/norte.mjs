@@ -120,12 +120,16 @@ export default async function handler(req, res) {
       JSON.stringify({ versions: entries, files: assets }),
       { level: 3 },
     );
+    // A compressed GET can return W/"..." while Blob's write API
+    // expects the quoted tag from the underlying object.
+    const etag = prev?.blob.etag?.replace(/^W\//, "");
+    if (prev && !etag) return send(503);
     await put(key, bytes, {
       access: "private",
       contentType: "application/octet-stream",
       addRandomSuffix: false,
       ...(prev
-        ? { allowOverwrite: true, ifMatch: prev.blob.etag }
+        ? { allowOverwrite: true, ifMatch: etag }
         : { allowOverwrite: false }),
     });
     return send(200, { version: next });
