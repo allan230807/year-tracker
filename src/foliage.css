@@ -1,0 +1,159 @@
+.treeImage {
+  position: absolute;
+  bottom: var(--lift, 3%);
+  aspect-ratio: 1;
+  display: block;
+  pointer-events: none;
+  transition:
+    width 0.32s ease-out,
+    bottom 0.32s ease-out;
+}
+.plantArt .treeImage img,
+.leafFall {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.plantArt .treeImage img {
+  animation: leafOpen 0.34s ease-out both;
+}
+@keyframes leafOpen {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.leafFall {
+  pointer-events: none;
+  z-index: 1;
+}
+.plantFrame .gust {
+  display: block;
+  width: 100%;
+  border-radius: 50%;
+  touch-action: pan-y pinch-zoom;
+  cursor: pointer;
+}
+.plantFrame .gust:hover {
+  filter: none;
+}
+.plantFrame .gust:active .lunar {
+  border-color: var(--leaf);
+  box-shadow:
+    0 0 0 12px #ffffff08,
+    0 0 0 28px #ffffff05;
+}
+.lunar {
+  transition:
+    border-color 0.7s,
+    box-shadow 0.7s;
+}
+.plantArt:after {
+  bottom: calc(var(--lift, 3%) - 2%);
+  height: 8%;
+}
+.stageExplorer {
+  margin: 18px auto 0;
+  width: min(100%, 430px);
+  border-top: 1px solid var(--line);
+  padding: 10px 2px 0;
+}
+.stageExplorer .row {
+  font-size: 0.88rem;
+  min-height: 24px;
+}
+.stageExplorer .row:first-child > span {
+  color: var(--dim);
+}
+.stageExplorer small {
+  font-size: inherit;
+}
+.stageExplorer button {
+  color: var(--leaf);
+  font-weight: 560;
+  padding: 12px 5px;
+  margin: -12px -5px;
+}
+.stageRail {
+  height: 42px;
+  display: grid;
+  grid-template-columns: repeat(13, 1fr);
+  gap: 4px;
+  position: relative;
+  align-items: center;
+}
+.stageRail span {
+  border-radius: 100px;
+  height: 5px;
+  background: #ffffff20;
+  transition:
+    height 0.16s,
+    background 0.16s;
+}
+.stageRail span.reached {
+  background: color-mix(in srgb, var(--leaf) 62%, transparent);
+}
+.stageRail span.cursor {
+  height: 13px;
+  background: var(--leaf);
+  box-shadow: 0 0 13px color-mix(in srgb, var(--leaf) 46%, transparent);
+}
+.stageRail input {
+  appearance: none;
+  -webkit-appearance: none;
+  margin: 0;
+  opacity: 0;
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+.stageRail input::-webkit-slider-thumb {
+  appearance: none;
+  width: 7.69%;
+  height: 42px;
+}
+.stageRail input::-moz-range-thumb {
+  width: 7.69%;
+  height: 42px;
+}
+.stageRail:has(input:focus-visible) {
+  outline: 1px solid var(--leaf);
+  border-radius: 8px;
+}
+@media (pointer: coarse) {
+  .stageRail:has(input:focus-visible) {
+    outline: none;
+  }
+}
+@media (max-width: 690px) {
+  .stageExplorer {
+    margin-top: 12px;
+    padding-top: 7px;
+  }
+  .stageRail {
+    height: 44px;
+  }
+  .garden .plantFrame {
+    width: min(81%, 320px);
+  }
+  .garden .plantInfo h2 {
+    font-size: clamp(29px, 8.5vw, 40px);
+  }
+  .widgetInner .plantLabel > span {
+    font-size: clamp(11px, 3.2vw, 13px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .treeImage,
+  .plantArt .treeImage img,
+  .stageRail span {
+    animation: none;
+    transition: none;
+  }
+}

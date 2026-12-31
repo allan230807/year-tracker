@@ -3,7 +3,14 @@ import assert from "node:assert/strict";
 import { seed, item } from "../src/seed.ts";
 import { monthDays, shiftMonth, calendarFor } from "../src/calendar.ts";
 import { wd, add, mins } from "../src/core.ts";
-import { growth, trees } from "../src/growth.ts";
+import {
+  growth,
+  trees,
+  artSrc,
+  stageAt,
+  stages,
+  milestones,
+} from "../src/growth.ts";
 import { existsSync } from "node:fs";
 
 test("El mes no salta febrero al avanzar desde el 31", () => {
@@ -38,12 +45,12 @@ test("La evaluación tentativa aparece una vez y no oculta el bloque de estudio"
   assert.equal(calendarFor(s).events.has(day), false);
   assert.deepEqual(calendarFor(s).events.get(x.day), [x]);
 });
-test("Cada especie tiene tres etapas y solo crece con sus propias sesiones reales", () => {
+test("Cada especie tiene trece etapas y solo crece con sus propias sesiones reales", () => {
   const now = "2027-03-25";
   for (const tree of trees) {
     const g = tree.goal,
       s = seed();
-    for (let n = 0; n < 3; n++)
+    for (let n = 0; n < 13; n++)
       assert.ok(existsSync("public/assets/" + tree.art + n + ".webp"));
     s.settings.treeHours = { [g]: 4 };
     s.tasks.push({ day: now, done: true, goal: g, min: 180 });
@@ -54,7 +61,7 @@ test("Cada especie tiene tres etapas y solo crece con sus propias sesiones reale
     assert.equal(growth(s, g, now).ratio, 0);
     for (let i = 1; i <= 5; i++) {
       s.items.push({ ...item("session", "Proyecto", g), day: now, value: 60 });
-      assert.equal(growth(s, g, now).stage, i < 3 ? 1 : 2);
+      assert.equal(growth(s, g, now).stage, [7, 9, 10, 12, 12][i - 1]);
       assert.equal(growth(s, g, now).percent, Math.min(100, i * 25));
     }
   }
@@ -83,4 +90,27 @@ test("Los resultados aportan crecimiento sin sumar sesiones ficticias", () => {
   s.settings.treeHours = { 3: 1 };
   assert.equal(growth(s, 3, day).percent, 35);
   assert.equal(growth(s, 3, day).minutes, 0);
+});
+
+test("Cada umbral abre una etapa y una imagen propia sin cambiar los datos", () => {
+  assert.equal(stages.length, 13);
+  for (const tree of trees) {
+    const photos = new Set();
+    for (const [i, p] of milestones.entries()) {
+      assert.equal(stageAt(p / 100), i);
+      if (i) assert.equal(stageAt(p / 100 - 1e-6), i - 1);
+      const src = artSrc(tree.art, i);
+      assert.ok(existsSync("public" + src));
+      photos.add(src);
+    }
+    assert.equal(photos.size, 13);
+  }
+  const s = seed(),
+    day = "2027-01-10";
+  const saved = JSON.stringify(s);
+  assert.equal(growth(s, 2, day).toNext, 48);
+  assert.equal(JSON.stringify(s), saved);
+  s.items.push({ ...item("session", "Uni", 2), day, value: 48 });
+  assert.equal(growth(s, 2, day).stage, 1);
+  assert.equal(growth(s, 2, day).toNext, 144);
 });

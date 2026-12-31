@@ -373,7 +373,7 @@
     linear-gradient(125deg, #131119c9, #19172078);
   padding: clamp(18px, 3vw, 49px);
 }
-.specimen > .row {
+.specimen > div > .row:first-child {
   font-size: 0.89rem;
   color: var(--dim);
   font-style: italic;
