@@ -157,3 +157,30 @@
     transition: none;
   }
 }
+
+/* The overscan keeps branch tips inside the canvas during gusts. */
+.livingCrown {
+  position: absolute;
+  width: 112%;
+  height: 112%;
+  top: -6%;
+  left: -6%;
+  visibility: hidden;
+  pointer-events: none;
+  filter: drop-shadow(0 9px 6px #06041259);
+}
+.livingCrown.live {
+  visibility: visible;
+}
+.treeImage:has(> .livingCrown.live) img {
+  visibility: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+  .treeImage .livingCrown,
+  .treeImage .leafFall {
+    display: none;
+  }
+  .treeImage:has(> .livingCrown.live) img {
+    visibility: visible;
+  }
+}

@@ -1,5 +1,13 @@
 import { useEffect, useRef, type RefObject } from "react";
 
+import {
+  WindRig,
+  rootHeight,
+  sampleShoots,
+  type Point,
+  type Shoot,
+} from "./wind";
+import { canopy, twigs } from "./canopy";
 // Each particle is drawn in the local coordinates of a leaf, around its petiole.
 const forms: Record<string, [string, string, string, string]> = {
   arce: [
@@ -33,7 +41,7 @@ const forms: Record<string, [string, string, string, string]> = {
     "#e88b12",
   ],
 };
-type Point = { x: number; y: number };
+
 type Leaf = Point & {
   vx: number;
   vy: number;
@@ -46,7 +54,12 @@ type Leaf = Point & {
 
 // Sample the upper part of this exact sprite once on load. The surrounding
 // transparent padding changes substantially between a sprout and a mature tree.
-function crown(image: HTMLImageElement, art: string) {
+function crown(
+  image: HTMLImageElement,
+  art: string,
+  stage: number,
+  form: string,
+) {
   const sample = document.createElement("canvas");
   const side = 80;
   sample.width = sample.height = side;
@@ -54,31 +67,7 @@ function crown(image: HTMLImageElement, art: string) {
   if (!ctx) return [];
   ctx.drawImage(image, 0, 0, side, side);
   const pixels = ctx.getImageData(0, 0, side, side).data;
-  const points: Point[] = [];
-  let top = -1;
-  for (let y = 0; y < side * 0.76; y++) {
-    if (top >= 0 && y > top + (side * 0.78 - top) * 0.6) break;
-    for (let x = 1; x < side - 1; x++) {
-      const i = (y * side + x) * 4;
-      if (pixels[i + 3] < 108) continue;
-      const r = pixels[i],
-        g = pixels[i + 1],
-        b = pixels[i + 2];
-      if (
-        art === "arce"
-          ? r < g * 1.24
-          : art === "pino" || art === "sprig"
-            ? g < b * 1.18
-            : art === "ginkgo"
-              ? r < b * 1.38 || g < b * 1.2
-              : r < b * 0.92 || r < 120
-      )
-        continue;
-      if (top < 0) top = y;
-      points.push({ x: (x + 0.5) / side, y: (y + 0.5) / side });
-    }
-  }
-  return points;
+  return sampleShoots(pixels, side, rootHeight(art, stage), form);
 }
 
 export function Breeze({
@@ -94,12 +83,14 @@ export function Breeze({
   mini: boolean;
   gust: number;
 }) {
+  const surface = useRef<HTMLCanvasElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const stir = useRef<() => void>(() => {});
   useEffect(() => {
     const el = canvas.current,
       img = image.current;
-    if (!el || !img) return;
+    const layer = surface.current;
+    if (!el || !img || !layer) return;
     const ctx = el.getContext("2d");
     if (!ctx) return;
     const form = art === "sakura" && stage < 3 ? "sprig" : art;
@@ -111,7 +102,11 @@ export function Breeze({
     tone.addColorStop(0.5, dark);
     tone.addColorStop(1, light);
     const leaves: Leaf[] = [];
-    let points: Point[] = [],
+    let rig: WindRig | undefined;
+    let branches: ReturnType<typeof twigs> | undefined,
+      model: ReturnType<typeof canopy>;
+    let disposed = false;
+    let points: Shoot[] = [],
       t = 0,
       last = 0,
       next = 0.35,
@@ -124,7 +119,9 @@ export function Breeze({
       if (!point || leaves.length >= (mini ? 4 : 12)) return;
       const direction = point.x < 0.5 ? -1 : 1;
       leaves.push({
-        ...point,
+        ...(model && rig
+          ? rig.project(rig.bind(point.x, point.y, point.z), { x: 0, y: 0 })
+          : point),
         vx: direction * random(0.035, burst ? 0.24 : 0.12),
         vy: burst ? random(-0.17, 0.01) : 0.008,
         age: 0,
@@ -135,6 +132,7 @@ export function Breeze({
       });
     };
     stir.current = () => {
+      rig?.gust();
       wind = random(0.07, 0.14);
       for (let j = 0; j < Math.min(7, 3 + stage); j++) spawn(true);
     };
@@ -156,6 +154,13 @@ export function Breeze({
       wind *= Math.exp(-dt * 1.8);
       const w = el!.width;
       ctx!.clearRect(0, 0, w, w);
+      if (rig && branches) {
+        rig.advance(dt);
+        const live = model?.draw(w) ?? false;
+        if (live !== layer!.classList.contains("live"))
+          layer!.classList.toggle("live", live);
+        branches(ctx!, w, t, live);
+      }
       if (t >= next) {
         spawn();
         next = t + random(1.1, 2.5) * (mini ? 1.35 : 1) * (1.3 - stage * 0.043);
@@ -168,7 +173,7 @@ export function Breeze({
         const angle = a.phase + 3.1 * a.age;
         const tilt = Math.sin(angle),
           flutter = Math.cos(angle * 1.48);
-        const breeze = 0.048 * Math.sin(t * 1.32) + wind;
+        const breeze = 0.051 * (rig?.pressure ?? 0) + wind;
         const vx =
           breeze + 0.104 * tilt + 0.025 * Math.sin(a.phase * 0.8 + 5 * t);
         a.vx += (vx - a.vx) * dt * 3.6;
@@ -202,16 +207,32 @@ export function Breeze({
     const sync = () => {
       cancelAnimationFrame(raf);
       last = 0;
-      if (visible && !document.hidden && points.length)
+      if (!disposed && visible && !document.hidden && points.length)
         raf = requestAnimationFrame(draw);
     };
     const ready = () => {
       if (!img.naturalWidth) return;
-      points = crown(img, form);
-      if (!points.length) points = [{ x: 0.5, y: stage < 3 ? 0.53 : 0.28 }];
+      points = crown(img, art, stage, form);
+      if (!points.length) return;
+      rig = new WindRig(art, stage, mini, points);
+      branches = twigs(rig, form, stage, mini, points, shape);
+      model?.dispose();
+      try {
+        model = canopy(layer, img, rig, mini);
+      } catch {
+        model = undefined;
+      }
+
       resize();
       sync();
     };
+    const lost = (e: Event) => {
+      e.preventDefault();
+      layer.classList.remove("live");
+      model = undefined;
+    };
+    layer.addEventListener("webglcontextlost", lost);
+    layer.addEventListener("webglcontextrestored", ready);
     const observer = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
       sync();
@@ -224,6 +245,11 @@ export function Breeze({
     if (img.complete) ready();
     return () => {
       cancelAnimationFrame(raf);
+      disposed = true;
+      layer.removeEventListener("webglcontextlost", lost);
+      layer.removeEventListener("webglcontextrestored", ready);
+      model?.dispose();
+      layer.classList.remove("live");
       observer.disconnect();
       size.disconnect();
       img.removeEventListener("load", ready);
@@ -235,12 +261,15 @@ export function Breeze({
     if (gust > 0) stir.current();
   }, [gust]);
   return (
-    <canvas
-      width={320}
-      height={320}
-      aria-hidden="true"
-      className="leafFall"
-      ref={canvas}
-    />
+    <>
+      <canvas className="livingCrown" aria-hidden="true" ref={surface} />
+      <canvas
+        width={320}
+        height={320}
+        aria-hidden="true"
+        className="leafFall"
+        ref={canvas}
+      />
+    </>
   );
 }
