@@ -1,0 +1,10 @@
+.git
+node_modules
+dist
+private
+.env*
+*.sqlite*
+*.db*
+Norte-*.json
+work
+*.command

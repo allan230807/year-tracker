@@ -1,0 +1,657 @@
+import { motion, AnimatePresence } from "motion/react";
+import { Heart } from "lucide-react";
+import { useState, useEffect } from "react";
+
+import {
+  ArrowUpRight,
+  BookOpen,
+  Braces,
+  PersonStanding,
+  MessagesSquare,
+  NotebookPen,
+  Activity,
+  Plus,
+  Moon,
+  Smile,
+  Check,
+  Play,
+  Pause,
+} from "lucide-react";
+import { day, s, today, change, go, pop, close, energy, setDay } from "./store";
+import {
+  type Habit,
+  type Task,
+  duration,
+  add,
+  seq,
+  uid,
+  due,
+  done,
+  wd,
+  fmt,
+  names,
+  pad,
+} from "./core";
+import { Card, Heading, Field, Tick, Blank, GoalSelect, Delete } from "./ui";
+import { tasks, editTask } from "./agenda";
+const week = ["L", "M", "X", "J", "V", "S", "D"];
+const habitIcons: Record<string, typeof Activity> = {
+  Estirarme: PersonStanding,
+  Leer: BookOpen,
+  Orar: Heart,
+  "Conversación en inglés": MessagesSquare,
+  "Practicar SQL": Braces,
+  "Repasar apuntes": NotebookPen,
+};
+export function Energy({
+  level,
+  set,
+  moves,
+}: {
+  level: number | null;
+  set: (x: number | null) => void;
+  moves: Task[];
+}) {
+  const actual = day().energy ?? day().energyAM,
+    v = level ?? actual,
+    value = v ?? 0;
+  const current = tasks(today)
+    .filter((t) => !t.done && !moves.some((m) => m.id === t.id))
+    .sort((a, b) => Number(!!b.priority) - Number(!!a.priority))[0];
+  const commit = (n: number) => {
+    set(null);
+    energy(n);
+  };
+  const label =
+    v == null
+      ? "Registrar energía"
+      : v <= 20
+        ? "Recuperación"
+        : v <= 40
+          ? "Día ligero"
+          : v <= 60
+            ? "Ritmo moderado"
+            : v <= 80
+              ? "En foco"
+              : "Máxima energía";
+  return (
+    <Card cls="energy">
+      <Heading title="Energía">
+        <button className="power" onClick={() => vitals()}>
+          {v ?? "—"}
+          <span> %</span>
+        </button>
+      </Heading>
+      <div className="scale liquidRange">
+        <div className="rail">
+          <motion.i
+            animate={{ scaleX: value / 100 }}
+            transition={{ type: "spring", stiffness: 520, damping: 38 }}
+          />
+        </div>
+        <motion.div
+          className="thumb"
+          animate={{ left: value + "%", scale: level == null ? 1 : 1.19 }}
+          transition={{ type: "spring", stiffness: 660, damping: 42 }}
+        />
+        <input
+          type="range"
+          aria-label="Nivel de energía"
+          aria-valuetext={value + " %, " + label}
+          value={value}
+          min={0}
+          max={100}
+          onChange={(e) => set(+e.currentTarget.value)}
+          onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
+          onPointerUp={(e) => commit(+e.currentTarget.value)}
+          onPointerCancel={() => set(null)}
+          onKeyUp={(e) => {
+            if (level != null) commit(+e.currentTarget.value);
+          }}
+          onBlur={() => {
+            if (level != null) commit(level);
+          }}
+        />
+      </div>
+      <button
+        className="focus"
+        onClick={() => editTask(current || { priority: true })}
+      >
+        <AnimatePresence mode="popLayout" initial={false}>
+          <motion.span
+            key={label}
+            initial={{ y: 9, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: -9, opacity: 0 }}
+          >
+            {label}
+          </motion.span>
+        </AnimatePresence>{" "}
+        ·{" "}
+        {moves.length
+          ? moves.length + " para después"
+          : current?.title || "Elegir una prioridad"}{" "}
+        <ArrowUpRight size={15} />
+      </button>
+    </Card>
+  );
+}
+export function HabitsToday() {
+  const hs = due(s, today),
+    pending = hs.filter((h) => !done(s, today, h));
+  return (
+    <Card cls="dashCard">
+      <Heading title="Hábitos de hoy">
+        <button className="light" onClick={() => go("Hábitos")}>
+          {hs.length - pending.length}/{hs.length}
+          <ArrowUpRight size={16} />
+        </button>
+      </Heading>
+      <div className="inside">
+        <AnimatePresence initial={false}>
+          {pending.map((h) => {
+            const Icon = habitIcons[h.title] || Activity;
+            return (
+              <motion.div
+                key={h.id}
+                layout="position"
+                className="habit"
+                initial={{ opacity: 0, y: -8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{
+                  opacity: 0,
+                  filter: "blur(5px)",
+                  x: 28,
+                  height: 0,
+                  minHeight: 0,
+                  marginBottom: 0,
+                  paddingBlock: 0,
+                }}
+                transition={{ duration: 0.32, ease: [0.25, 0.75, 0.24, 1] }}
+              >
+                <button onClick={() => habitForm(h)}>
+                  <span className="icon">
+                    <Icon size={18} />
+                  </span>
+                  {h.title}
+                </button>
+                <Tick
+                  checked={false}
+                  label={"Marcar " + h.title}
+                  click={() =>
+                    setDay(
+                      { checks: [...(day().checks || []), h.id] },
+                      today,
+                      h.title + " · Listo",
+                    )
+                  }
+                />
+              </motion.div>
+            );
+          })}
+          {!pending.length && (
+            <motion.div
+              key="empty"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+            >
+              <Blank>
+                {hs.length
+                  ? "Completaste todos tus hábitos"
+                  : "Sin hábitos para hoy"}
+              </Blank>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+    </Card>
+  );
+}
+function habitForm(
+  h: Habit = {
+    title: "",
+    id: uid(),
+    goal: -1,
+    min: 0,
+    days: seq(7),
+    start: today,
+  },
+) {
+  pop(h.title ? "Editar hábito" : "Nuevo hábito", <HabitForm base={h} />);
+}
+function HabitForm({ base }: { base: Habit }) {
+  const [h, set] = useState(base);
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!h.days.length || !h.title.trim()) return;
+        change((d) => {
+          const i = d.habits.findIndex((v) => v.id === h.id);
+          if (i < 0) d.habits.push(h);
+          else d.habits[i] = h;
+        }, "Hábito guardado");
+        close();
+      }}
+    >
+      <Field label="Nombre">
+        <input
+          required
+          value={h.title}
+          onChange={(e) => set({ ...h, title: e.target.value })}
+        />
+      </Field>
+      <Field label="Motivo o resultado">
+        <input
+          value={h.why || ""}
+          onChange={(e) => set({ ...h, why: e.target.value })}
+        />
+      </Field>
+      <GoalSelect
+        value={h.goal}
+        b={h.branch}
+        extra
+        on={(goal, branch) => set({ ...h, goal, branch })}
+      />
+
+      <div className="row spread">
+        {week.map((x, i) => (
+          <button
+            type="button"
+            className={"round " + (h.days.includes(i) ? "active" : "")}
+            key={i}
+            onClick={() =>
+              set({
+                ...h,
+                days: h.days.includes(i)
+                  ? h.days.filter((n) => n !== i)
+                  : [...h.days, i],
+              })
+            }
+          >
+            {x}
+          </button>
+        ))}
+      </div>
+      <div className="two">
+        <Field label="Inicio">
+          <input
+            type="date"
+            required
+            value={h.start}
+            onChange={(e) => set({ ...h, start: e.target.value })}
+          />
+        </Field>
+        <Field label="Pausar desde">
+          <input
+            type="date"
+            value={h.end || ""}
+            onChange={(e) => set({ ...h, end: e.target.value })}
+          />
+        </Field>
+      </div>
+      <div className="row spread">
+        {base.title && (
+          <Delete
+            run={() =>
+              change((d) => {
+                d.habits = d.habits.filter((x) => x.id !== h.id);
+              }, "Hábito eliminado")
+            }
+          />
+        )}
+        <button className="solid" disabled={!h.days.length}>
+          Guardar hábito
+        </button>
+      </div>
+    </form>
+  );
+}
+export function Habits() {
+  const [weekOff, set] = useState(0);
+  const d0 = add(today, -((wd(today) + 7 - s.settings.week) % 7) + weekOff * 7);
+  return (
+    <Card>
+      <Heading title="Rutinas">
+        <button className="pill" onClick={() => habitForm()}>
+          <Plus size={16} /> Nuevo hábito
+        </button>
+      </Heading>
+      <div className="row wrap">
+        <button className="pill" onClick={() => set(weekOff - 1)}>
+          ←
+        </button>
+        {fmt(d0)} — {fmt(add(d0, 6))}
+        <button className="pill" onClick={() => set(weekOff + 1)}>
+          →
+        </button>
+      </div>
+      {s.habits.map((h) => (
+        <div key={h.id} className="row wrap spread habitRow">
+          <button className="left" onClick={() => habitForm(h)}>
+            {h.title}
+            <small>
+              {names[h.goal] || (h.goal === 4 ? "Micrometa" : "Personal")} ·{" "}
+              {h.why} {h.end && " · Pausa desde " + fmt(h.end)}
+            </small>
+          </button>
+          <div className="row">
+            {week.map((_, j) => {
+              const d = add(d0, j),
+                x = week[wd(d)],
+                ok = done(s, d, h);
+              return (
+                <button
+                  className={"round " + (ok ? "active" : "")}
+                  disabled={d > today || (!ok && !due(s, d).includes(h))}
+                  key={j}
+                  title={fmt(d)}
+                  onClick={() =>
+                    setDay(
+                      {
+                        checks: ok
+                          ? day(d).checks!.filter((v) => v !== h.id)
+                          : [...(day(d).checks || []), h.id],
+                      },
+                      d,
+                    )
+                  }
+                >
+                  {ok ? <Check size={15} /> : x}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+    </Card>
+  );
+}
+const moods = ["Muy bajo", "Bajo", "Normal", "Bien", "Muy bien"];
+export function Vitals({ d }: { d: string }) {
+  const [info, set] = useState(day(d)),
+    [sleep, sl] = useState(info.sleep == null ? "" : clockSleep(info.sleep));
+  function clockSleep(v: number) {
+    return pad(Math.floor(v / 60)) + ":" + pad(v % 60);
+  }
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        setDay(
+          {
+            ...info,
+            filled: info.water === day(d).water ? info.filled : undefined,
+            sleep: sleep
+              ? +sleep.slice(0, 2) * 60 + +sleep.slice(3)
+              : undefined,
+          },
+          d,
+          "Bienestar actualizado",
+        );
+        close();
+      }}
+    >
+      <Field label="Horas y minutos dormidos">
+        <div className="two">
+          <input
+            aria-label="Horas de sueño"
+            type="number"
+            min="0"
+            max="23"
+            placeholder="Horas"
+            value={sleep ? +sleep.slice(0, 2) : ""}
+            onChange={(e) =>
+              sl(
+                e.target.value === ""
+                  ? ""
+                  : pad(+e.target.value) + ":" + (sleep.slice(3) || "00"),
+              )
+            }
+          />
+          <input
+            aria-label="Minutos de sueño"
+            type="number"
+            min="0"
+            max="59"
+            placeholder="Minutos"
+            value={sleep ? +sleep.slice(3) : ""}
+            onChange={(e) =>
+              sl((sleep.slice(0, 2) || "00") + ":" + pad(+e.target.value))
+            }
+          />
+        </div>
+      </Field>
+      {(
+        [
+          ["water", "Agua · ml", 20000],
+          ["energyAM", "Energía inicial · %", 100],
+          ["energy", "Energía final · %", 100],
+          ["workout", "Ejercicio · min", 1440],
+        ] as const
+      ).map(([k, label, max]) => (
+        <Field key={k} label={label}>
+          <input
+            type="number"
+            min={0}
+            max={max}
+            value={info[k] ?? ""}
+            onChange={(e) =>
+              set({
+                ...info,
+                [k]: e.target.value === "" ? undefined : +e.target.value,
+              })
+            }
+          />
+        </Field>
+      ))}
+      <Field label="Ánimo">
+        <select
+          value={info.mood || 0}
+          onChange={(e) => set({ ...info, mood: +e.target.value || undefined })}
+        >
+          <option value={0}>Sin registrar</option>
+          {moods.map((x, i) => (
+            <option key={x} value={i + 1}>
+              {x}
+            </option>
+          ))}
+        </select>
+      </Field>
+      <label className="row">
+        <input
+          type="checkbox"
+          checked={!!info.rest}
+          onChange={(e) => set({ ...info, rest: e.target.checked })}
+        />
+        Descanso planificado
+      </label>
+      <small>Editar el historial no reorganiza la agenda.</small>
+      <button className="solid">Guardar registro</button>
+    </form>
+  );
+}
+export function vitals(d = today) {
+  pop("Bienestar · " + fmt(d), <Vitals d={d} />);
+}
+function SleepWeek() {
+  return (
+    <div className="stack">
+      <div className="sleepweek">
+        {seq(7).map((i) => {
+          const d = add(today, i - 6),
+            v = day(d).sleep;
+          return (
+            <button key={d} title={fmt(d)} onClick={() => vitals(d)}>
+              <small>
+                {v == null ? "—" : Math.floor(v / 60) + ":" + pad(v % 60)}
+              </small>
+              <span>
+                <motion.i
+                  initial={{ height: 0 }}
+                  animate={{
+                    height:
+                      ((v || 0) /
+                        Math.max(
+                          540,
+                          ...seq(7).map(
+                            (k) => day(add(today, k - 6)).sleep || 0,
+                          ),
+                        )) *
+                        100 +
+                      "%",
+                  }}
+                  transition={{ duration: 0.52, delay: i * 0.045 }}
+                />
+              </span>
+              <small>
+                {week[wd(d)]} {Number(d.slice(-2))}
+              </small>
+            </button>
+          );
+        })}
+      </div>
+      <button className="solid" onClick={() => vitals()}>
+        Registrar sueño de hoy
+      </button>
+    </div>
+  );
+}
+export function Health() {
+  const { water = 0, sleep, mood, filled } = day(),
+    { glass, water: target } = s.settings;
+  const cups = Math.ceil(target / glass);
+  const ordered = [
+    ...new Set([...(filled || []).filter((i) => i < cups), ...seq(cups)]),
+  ];
+  const slots = ordered.slice(0, Math.ceil(water / glass));
+  function toggle(i: number) {
+    const has = slots.includes(i);
+    const next = has ? slots.filter((a) => a !== i) : [...slots, i];
+    const amount = has ? Math.max(0, water - glass) : water + glass;
+    setDay({ water: amount, filled: next }, today, amount + " ml de agua");
+  }
+  return (
+    <div className="wellStack">
+      <Card cls="waterTile">
+        <Heading title="Agua">
+          <small>
+            {water} / {target} ml
+          </small>
+        </Heading>
+        <div className="glasses">
+          {seq(Math.min(cups, 80)).map((i) => {
+            const idx = slots.indexOf(i),
+              full = idx !== -1;
+            return (
+              <motion.button
+                whileTap={{ scale: 0.82, y: 3 }}
+                key={i}
+                onClick={() => toggle(i)}
+                aria-pressed={full}
+                aria-label={
+                  "Vaso " + (i + 1) + " · " + (full ? "Vaciar" : "Llenar")
+                }
+              >
+                <span>
+                  <motion.i
+                    initial={false}
+                    animate={{
+                      height: full
+                        ? Math.min(1, water / glass - idx) * 91 + "%"
+                        : "0%",
+                    }}
+                    transition={{ type: "spring", stiffness: 175, damping: 16 }}
+                  />
+                </span>
+              </motion.button>
+            );
+          })}
+        </div>
+        <small>
+          {slots.length} de {cups} vasos · {glass} ml
+        </small>
+      </Card>
+      <Card cls="sleepTile">
+        <button
+          className="row spread full"
+          onClick={() => pop("Sueño · últimos 7 días", <SleepWeek />)}
+        >
+          <span className="inline">
+            <Moon size={18} />
+            Sueño
+          </span>
+          <strong>{sleep == null ? "Registrar" : duration(sleep)} ↗</strong>
+        </button>
+        <button className="row spread full" onClick={() => vitals()}>
+          <span className="inline">
+            <Smile size={18} />
+            Ánimo
+          </span>
+          <strong>{mood ? moods[mood - 1] : "Registrar"} ↗</strong>
+        </button>
+      </Card>
+    </div>
+  );
+}
+export function Workout() {
+  const [length, len] = useState(10),
+    [left, set] = useState(600),
+    [running, run] = useState(false);
+  useEffect(() => {
+    if (!running) return;
+    const end = Date.now() + left * 1000;
+    const id = setInterval(() => {
+      const v = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+      set(v);
+      if (v === 0) run(false);
+    }, 400);
+    return () => clearInterval(id);
+  }, [running]);
+  return (
+    <Card>
+      <Heading title="Entrenar en casa">
+        <small>Hoy · {day().workout || 0} min</small>
+      </Heading>
+      <div className="row wrap">
+        {[10, 20, 30].map((n) => (
+          <button
+            key={n}
+            className={"pill " + (length === n ? "active" : "")}
+            onClick={() => {
+              len(n);
+              set(n * 60);
+              run(false);
+            }}
+          >
+            {n} min
+          </button>
+        ))}
+        <b>
+          {pad(Math.floor(left / 60))}:{pad(left % 60)}
+        </b>
+        <button
+          className="round"
+          aria-label="Iniciar o pausar"
+          onClick={() => run(!running)}
+        >
+          {running ? <Pause /> : <Play />}
+        </button>
+        <button
+          className="pill"
+          onClick={() => {
+            setDay(
+              { workout: (day().workout || 0) + length },
+              today,
+              "Sesión registrada",
+            );
+            run(false);
+            set(length * 60);
+          }}
+        >
+          Registrar {length} min
+        </button>
+      </div>
+    </Card>
+  );
+}

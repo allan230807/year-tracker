@@ -1,0 +1,325 @@
+import { produce } from "immer";
+import { useSyncExternalStore, type ReactNode } from "react";
+import {
+  iso,
+  type State,
+  type Task,
+  type Day,
+  lighten,
+  fmt,
+  planned,
+} from "./core.ts";
+import { seed } from "./seed.ts";
+
+type Popup = { title: string; node: ReactNode };
+export let locked = false,
+  cloud = false;
+export let s: State = seed(),
+  today = iso(),
+  page = "Hoy",
+  focus = today,
+  star = 0,
+  branch = -1,
+  tab = "",
+  message = "",
+  modal: Popup | null = null,
+  problem = "",
+  saving = false,
+  ready = false,
+  undo: undefined | (() => void);
+let tick = 0,
+  version = 0,
+  dirty = false,
+  timer = 0;
+const subscriptions = new Set<() => void>();
+const subscribe = (cb: () => void) => {
+  subscriptions.add(cb);
+  return () => {
+    subscriptions.delete(cb);
+  };
+};
+export const useTick = () => useSyncExternalStore(subscribe, () => tick);
+export function refresh() {
+  tick++;
+  subscriptions.forEach((f) => f());
+}
+export function go(p: string, i = 0, b = -1, t = "") {
+  modal = null;
+  page = p;
+  star = i;
+  branch = b;
+  tab = t;
+  focus = today;
+  window.scrollTo(0, 0);
+  refresh();
+}
+export function jump(d: string) {
+  go("Semana");
+  focus = d;
+  refresh();
+}
+export function setFocus(d: string) {
+  focus = d;
+  refresh();
+}
+export function pop(title: string, node: ReactNode) {
+  if (!undo) message = "";
+  modal = { title, node };
+  refresh();
+}
+export function close() {
+  modal = null;
+  refresh();
+}
+export function say(text = "", action?: () => void) {
+  message = text;
+  undo = action;
+  clearTimeout(timer);
+  if (text) timer = window.setTimeout(() => say(), action ? 12000 : 4200);
+  refresh();
+}
+export function day(d = today) {
+  return s.days[d] || {};
+}
+export function setDay(values: Partial<Day>, key = today, msg = "") {
+  change((d) => {
+    d.days[key] = { ...d.days[key], ...values };
+  }, msg);
+}
+export function updateTask(t: Task, msg = "") {
+  change((d) => {
+    const i = d.tasks.findIndex((x) => x.id === t.id);
+    if (i >= 0) d.tasks[i] = t;
+    else d.tasks.push(t);
+  }, msg);
+}
+export function energy(level: number) {
+  let moved: Task[] = [],
+    skipped = 0;
+  change(
+    (d) => {
+      const rec = (d.days[today] ??= {});
+      rec.energyAM ??= level;
+      rec.energy = level;
+      if (d.settings.auto && level <= 40) {
+        const prev = planned(s, today);
+        ({ moved, skipped } = lighten(d.tasks, today, level));
+        if (moved.length) rec.initialPlan ??= prev;
+      }
+    },
+    () =>
+      moved.length
+        ? (moved.length === 1
+            ? "1 tarea reprogramada"
+            : moved.length + " tareas reprogramadas") +
+          " · " +
+          [
+            ...new Set(
+              moved.map((a) => fmt(s.tasks.find((t) => t.id === a.id)!.day)),
+            ),
+          ].join(" y ") +
+          (skipped ? " · " + skipped + " sin hueco" : "")
+        : level <= 40 && s.settings.auto
+          ? skipped
+            ? "Sin huecos disponibles"
+            : "Plan ligero · Sin tareas para mover"
+          : "Energía registrada",
+  );
+}
+export function change(
+  fn: (draft: State) => unknown,
+  msg: string | (() => string) = "",
+) {
+  const before = s;
+  const updated = produce(s, (d) => {
+    fn(d);
+  });
+  if (updated === before) return;
+  if (
+    cloud &&
+    new Blob([JSON.stringify(updated)]).size > 4 * 1024 * 1024 - 100
+  ) {
+    say("Se superan los 4 MiB. Usa un enlace o reduce los adjuntos.");
+    return;
+  }
+  s = updated;
+  dirty = true;
+  if (msg)
+    say(typeof msg === "function" ? msg() : msg, () => {
+      s = before;
+      dirty = true;
+      say("Cambio deshecho");
+      void flush();
+    });
+  else say();
+  void flush();
+}
+export const api = async (path: string, options: RequestInit = {}) => {
+  const r = await fetch("/api/" + path, {
+    ...options,
+    headers: {
+      "x-norte": "1",
+      "Content-Type": "application/json",
+      ...(ready && path === "state" && !options.method
+        ? { "x-norte-version": String(version) }
+        : {}),
+    },
+  });
+  if (r.status === 401) {
+    locked = true;
+    refresh();
+  }
+  if (!r.ok) throw Error(String(r.status));
+  return r.json();
+};
+export function valid(v: any): v is State {
+  const string = (x: unknown) => typeof x === "string";
+  const text = (x: any): x is string => string(x) && x.length > 0;
+  const record = (x: any) => x && typeof x === "object" && !Array.isArray(x);
+  const daily = (x: any) =>
+    text(x) &&
+    /^\d{4}-\d\d-\d\d$/.test(x) &&
+    iso(new Date(x + "T12:00:00")) === x;
+  const good = (x: any) =>
+    record(x) && text(x.id) && text(x.title) && Number.isInteger(x.goal);
+  const list = (xs: any, ok: (x: any) => boolean) =>
+    Array.isArray(xs) &&
+    xs.every(ok) &&
+    new Set(xs.map((x) => x.id)).size === xs.length;
+  return (
+    record(v) &&
+    list(
+      v.tasks,
+      (t) =>
+        good(t) && daily(t.day) && string(t.time) && Number.isFinite(t.min),
+    ) &&
+    list(
+      v.items,
+      (i) =>
+        good(i) &&
+        (daily(i.day) ||
+          (i.kind === "exam" && i.status === "Sin fecha" && !i.day)) &&
+        string(i.body) &&
+        text(i.kind) &&
+        string(i.url) &&
+        string(i.status) &&
+        Number.isFinite(i.value) &&
+        Number.isFinite(i.n) &&
+        (!i.attachment ||
+          (string(i.attachment) && i.attachment.startsWith("data:"))),
+    ) &&
+    list(
+      v.habits,
+      (h) =>
+        good(h) &&
+        daily(h.start) &&
+        Array.isArray(h.days) &&
+        Number.isFinite(h.min),
+    ) &&
+    text(v.settings?.name) &&
+    [0, 6].includes(v.settings.week) &&
+    v.settings.glass > 0 &&
+    v.settings.water > 0 &&
+    record(v.steps) &&
+    Object.values(v.steps).every((a: any) => record(a) && text(a.title)) &&
+    record(v.days) &&
+    Object.entries(v.days).every(
+      ([d, a]: [string, any]) =>
+        daily(d) && record(a) && (!a.checks || Array.isArray(a.checks)),
+    )
+  );
+}
+export async function flush() {
+  if (saving || !dirty) return;
+  saving = true;
+  refresh();
+  try {
+    while (dirty) {
+      dirty = false;
+      const v = await api("state", {
+        method: "PUT",
+        body: JSON.stringify({ state: s, version }),
+      });
+      version = v.version;
+      problem = "";
+    }
+  } catch (e) {
+    dirty = true;
+    problem = String(e).includes("409")
+      ? "Otra pestaña guardó cambios. Exporta tu copia y recarga."
+      : String(e).includes("413")
+        ? "Almacenamiento lleno. Exporta una copia y reduce los adjuntos."
+        : "No se pudo guardar. Revisa la conexión.";
+  } finally {
+    saving = false;
+    refresh();
+  }
+}
+export async function load() {
+  try {
+    const r = await api("state");
+    cloud = !!r.cloud;
+    if (saving || dirty || modal) return;
+    if (!ready || r.version > version) {
+      if (!r.state && r.version === 0) {
+        dirty = true;
+        void flush();
+      } else if (valid(r.state)) {
+        s = r.state;
+        version = r.version;
+      } else throw Error();
+      ready = true;
+      problem = "";
+      say();
+    }
+  } catch {
+    if (!ready) {
+      problem = "No se pudo abrir la base de datos";
+      refresh();
+    }
+  }
+}
+export async function unlock(key: string) {
+  const r = await fetch("/api/login", {
+    method: "POST",
+    headers: { "x-norte": "1", "x-norte-key": key.trim() },
+  });
+  if (!r.ok) return false;
+  locked = false;
+  cloud = true;
+  problem = "";
+  if (dirty) await flush();
+  else await load();
+  refresh();
+  return true;
+}
+export async function logout() {
+  if (saving || dirty) {
+    say("Espera a que se guarden todos los cambios");
+    return;
+  }
+  await api("logout", { method: "POST" });
+  location.reload();
+}
+export function download() {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(
+    new Blob([JSON.stringify(s, null, 2)], { type: "application/json" }),
+  );
+  a.download = "Norte-" + today + ".json";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+}
+window.addEventListener("beforeunload", (e) => {
+  if (dirty || saving) e.preventDefault();
+});
+window.addEventListener("focus", () => {
+  if (ready && !modal) void load();
+});
+setInterval(() => {
+  if (iso() !== today) {
+    if (focus === today) focus = iso();
+    today = iso();
+  }
+  refresh();
+}, 60000);
