@@ -8,6 +8,7 @@ import {
   type Task,
   type Day,
   lighten,
+  morningEnergy,
   fmt,
   planned,
 } from "./core.ts";
@@ -86,11 +87,52 @@ export function say(text = "", action?: () => void) {
 export function day(d = today) {
   return d < firstDay ? {} : s.days[d] || {};
 }
-export function setDay(values: Partial<Day>, key = today, msg = "") {
+type DailyFields = Partial<Omit<Day, "energyAM">>;
+export function setDay(values: DailyFields, key = today, msg = "") {
   if (key < firstDay) return say("El seguimiento empieza el 1 de enero");
-  change((d) => {
-    d.days[key] = { ...d.days[key], ...values };
-  }, msg);
+  const { energy: level, ...fields } = values;
+  const previous = morningEnergy(day(key));
+  const first = level != null && previous == null && key === today;
+  if (level != null && (!Number.isFinite(level) || level < 0 || level > 100))
+    return say("Indica un valor entre 0 y 100");
+  let moved: Task[] = [],
+    skipped = 0;
+  const adjust = first && s.settings.auto && level <= 40;
+  change(
+    (d) => {
+      const rec = (d.days[key] ??= {});
+      Object.assign(rec, fields);
+      if (level != null && level !== previous) {
+        // Retain legacy records untouched until their owner explicitly corrects them.
+        if (rec.energyAM != null) rec.energyAM = level;
+        else rec.energy = level;
+      }
+      if (adjust) {
+        const prev = planned(s, key);
+        ({ moved, skipped } = lighten(d.tasks, key, level));
+        if (moved.length) rec.initialPlan ??= prev;
+      }
+    },
+    adjust
+      ? () =>
+          moved.length
+            ? (moved.length === 1
+                ? "1 tarea reprogramada"
+                : moved.length + " tareas reprogramadas") +
+              " · " +
+              [
+                ...new Set(
+                  moved.map((a) =>
+                    fmt(s.tasks.find((t) => t.id === a.id)!.day),
+                  ),
+                ),
+              ].join(" y ") +
+              (skipped ? " · " + skipped + " sin hueco" : "")
+            : skipped
+              ? "Sin huecos disponibles"
+              : "Plan ligero · Sin tareas para mover"
+      : msg,
+  );
 }
 export function updateTask(t: Task, msg = "") {
   change((d) => {
@@ -100,37 +142,8 @@ export function updateTask(t: Task, msg = "") {
   }, msg);
 }
 export function energy(level: number) {
-  let moved: Task[] = [],
-    skipped = 0;
-  change(
-    (d) => {
-      const rec = (d.days[today] ??= {});
-      rec.energyAM ??= level;
-      rec.energy = level;
-      if (d.settings.auto && level <= 40) {
-        const prev = planned(s, today);
-        ({ moved, skipped } = lighten(d.tasks, today, level));
-        if (moved.length) rec.initialPlan ??= prev;
-      }
-    },
-    () =>
-      moved.length
-        ? (moved.length === 1
-            ? "1 tarea reprogramada"
-            : moved.length + " tareas reprogramadas") +
-          " · " +
-          [
-            ...new Set(
-              moved.map((a) => fmt(s.tasks.find((t) => t.id === a.id)!.day)),
-            ),
-          ].join(" y ") +
-          (skipped ? " · " + skipped + " sin hueco" : "")
-        : level <= 40 && s.settings.auto
-          ? skipped
-            ? "Sin huecos disponibles"
-            : "Plan ligero · Sin tareas para mover"
-          : "Energía registrada",
-  );
+  if (morningEnergy(day()) != null) return;
+  setDay({ energy: level }, today, "Energía registrada");
 }
 export function change(
   fn: (draft: State) => unknown,

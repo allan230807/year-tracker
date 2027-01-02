@@ -64,6 +64,7 @@ export type Habit = {
 };
 export type Day = {
   energy?: number;
+  /** Older records stored the first reading separately. */
   energyAM?: number;
   water?: number;
   sleep?: number;
@@ -75,6 +76,7 @@ export type Day = {
   light?: boolean;
   initialPlan?: number;
 };
+export const morningEnergy = (day?: Day) => day?.energyAM ?? day?.energy;
 export type Item = {
   id: string;
   kind: string;
@@ -370,7 +372,13 @@ export function academicStats(items: Item[]) {
   return { avg, gpa: avg == null ? null : avg / 5, credits, passed };
 }
 export function forecast(state: State, day: string, level: number | null) {
-  if (level == null || level > 40 || !state.settings.auto) return [];
+  if (
+    level == null ||
+    level > 40 ||
+    !state.settings.auto ||
+    morningEnergy(state.days[day]) != null
+  )
+    return [];
   const trial = state.tasks.map((t) => ({ ...t }));
   const ids = new Set(lighten(trial, day, level).moved.map((t) => t.id));
   return trial.filter((t) => ids.has(t.id));
@@ -389,7 +397,7 @@ export function capacity(state: State, now: string, level: number) {
   const days = seq(90)
     .map((i) => add(now, -i - 1))
     .filter((d) => {
-      const a = state.days[d]?.energyAM;
+      const a = morningEnergy(state.days[d]);
       return a != null && band(a) === band(level) && mins(state, d) > 0;
     });
   const sorted = days.map((d) => mins(state, d)).sort((a, b) => a - b);

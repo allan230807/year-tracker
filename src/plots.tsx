@@ -14,6 +14,7 @@ import {
 import { day, s, today, go } from "./store";
 import {
   START,
+  morningEnergy,
   add,
   seq,
   fmt,
@@ -137,8 +138,7 @@ export function Balance({ health = false }: { health?: boolean }) {
       v = day(d);
     return {
       label: fmt(d, { month: "numeric", day: "numeric" }),
-      Energía: v.energy ?? v.energyAM,
-      Inicial: v.energyAM,
+      Energía: morningEnergy(v),
       Hábitos: hs.length
         ? Math.round((hs.filter((h) => done(s, d, h)).length / hs.length) * 100)
         : undefined,
@@ -163,12 +163,12 @@ export function Balance({ health = false }: { health?: boolean }) {
   const avg = recorded.length
     ? Math.round(recorded.reduce((a, r) => a + r.Energía!, 0) / recorded.length)
     : null;
-  const v = day().energy ?? day().energyAM,
+  const v = morningEnergy(day()),
     typical = v == null ? null : capacity(s, today, v);
   const charts = [
     ["Dedicación · horas", "Total"],
     ["Estudio y negocio · horas", "Estudio", "Emprendimiento"],
-    ["Energía · %", "Inicial", "Energía"],
+    ["Energía al despertar · %", "Energía"],
     ["Sueño · horas", "Sueño"],
     ["Agua · ml", "Agua"],
     ["Ánimo · 1 a 5", "Ánimo"],

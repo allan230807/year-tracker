@@ -200,6 +200,18 @@ h1 {
   -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
 }
+.energy.recorded .liquidRange {
+  cursor: default;
+  touch-action: pan-y pinch-zoom;
+}
+.energy .power {
+  min-height: 40px;
+  white-space: nowrap;
+}
+.energy .power svg {
+  margin-left: 4px;
+  color: var(--dim);
+}
 .energy .liquidRange input {
   pointer-events: none;
   margin: 0;

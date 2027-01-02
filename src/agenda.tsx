@@ -40,6 +40,7 @@ import {
   updateTask,
 } from "./store";
 import {
+  morningEnergy,
   type Task,
   uid,
   parse,
@@ -789,7 +790,7 @@ export function Week() {
           {tasks(focus).length === 1 ? "actividad" : "actividades"} ·{" "}
           {due(s, focus).length}{" "}
           {due(s, focus).length === 1 ? "hábito" : "hábitos"} ·{" "}
-          {day(focus).energy ?? day(focus).energyAM ?? "—"} % de energía
+          {morningEnergy(day(focus)) ?? "—"} % de energía
         </p>
         <div className={monthly ? "" : "mobileOnly"}>
           {tasks(focus).map((t) => (

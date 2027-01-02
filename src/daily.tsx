@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, useMemo, type PointerEvent } from "react";
 
 import {
   ArrowUpRight,
+  PencilLine,
   BookOpen,
   Braces,
   PersonStanding,
@@ -30,6 +31,7 @@ import {
 } from "./store";
 import {
   energyAt,
+  morningEnergy,
   type Habit,
   type Task,
   duration,
@@ -65,8 +67,9 @@ export function Energy({
 }) {
   const drag = useRef<{ id: number; left: number; width: number } | null>(null);
   const [draft, show] = useState<number | null>(null);
-  const actual = day().energy ?? day().energyAM,
-    v = draft ?? actual,
+  const actual = morningEnergy(day()),
+    recorded = actual != null,
+    v = actual ?? draft,
     value = v ?? 0;
   const current = useMemo(
     () =>
@@ -75,6 +78,13 @@ export function Energy({
         .sort((a, b) => Number(!!b.priority) - Number(!!a.priority))[0],
     [s, today, moves],
   );
+  useEffect(() => {
+    if (recorded) {
+      drag.current = null;
+      show(null);
+      set(null);
+    }
+  }, [recorded, set]);
   function slide(n: number) {
     show(n);
     // Only ask the agenda to recompute when we cross a scheduling threshold.
@@ -103,15 +113,19 @@ export function Energy({
               ? "En foco"
               : "Máxima energía";
   return (
-    <Card cls="energy">
-      <Heading title="Energía">
+    <Card cls={recorded ? "energy recorded" : "energy"}>
+      <Heading title="Energía al despertar">
         <button
-          aria-label="Editar bienestar"
+          aria-label={
+            recorded
+              ? "Corregir energía · " + actual + " %"
+              : "Registrar energía en Bienestar"
+          }
           className="power"
           onClick={() => vitals()}
         >
           {v ?? "—"}
-          <span> %</span>
+          <span> %</span> {recorded && <PencilLine size={15} />}
         </button>
       </Heading>
       <div
@@ -120,7 +134,8 @@ export function Energy({
           (level != null ? " sliding" : v == null ? " unset" : "")
         }
         onPointerDown={(e) => {
-          if (!e.isPrimary || e.button !== 0 || drag.current) return;
+          if (recorded || !e.isPrimary || e.button !== 0 || drag.current)
+            return;
           e.preventDefault();
           const { left, width } = e.currentTarget.getBoundingClientRect();
           drag.current = { id: e.pointerId, left, width };
@@ -140,7 +155,14 @@ export function Energy({
           if (drag.current?.id === e.pointerId) release();
         }}
       >
-        <div className="rail">
+        <div
+          className="rail"
+          role={recorded ? "meter" : undefined}
+          aria-label={recorded ? "Energía al despertar" : undefined}
+          aria-valuenow={actual}
+          aria-valuemin={recorded ? 0 : undefined}
+          aria-valuemax={recorded ? 100 : undefined}
+        >
           <i
             style={{
               transform: "translate3d(" + (value - 100) + "%,0,0)",
@@ -149,21 +171,24 @@ export function Energy({
           />
           <span className="graduations" />
         </div>
-        <input
-          type="range"
-          aria-label="Nivel de energía"
-          aria-valuetext={value + " %, " + label}
-          value={value}
-          min={0}
-          max={100}
-          onChange={(e) => slide(+e.currentTarget.value)}
-          onKeyUp={(e) => {
-            if (draft != null) release(+e.currentTarget.value);
-          }}
-          onBlur={() => {
-            if (draft != null && !drag.current) release(draft);
-          }}
-        />
+        {!recorded && (
+          <input
+            type="range"
+            aria-label="Nivel de energía"
+            aria-valuetext={value + " %, " + label}
+            value={value}
+            min={0}
+            max={100}
+            onChange={(e) => slide(+e.currentTarget.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") release();
+              if (e.key === "Enter") release(+e.currentTarget.value);
+            }}
+            onBlur={() => {
+              if (draft != null && !drag.current) release(draft);
+            }}
+          />
+        )}
       </div>
       <button
         className="focus"
@@ -434,8 +459,15 @@ export function Habits() {
 }
 const moods = ["Muy bajo", "Bajo", "Normal", "Bien", "Muy bien"];
 export function Vitals({ d }: { d: string }) {
-  const [info, set] = useState(day(d)),
-    [sleep, sl] = useState(info.sleep == null ? "" : clockSleep(info.sleep));
+  const original = morningEnergy(day(d));
+  const [info, set] = useState(() => {
+      const { water, workout, mood, rest } = day(d);
+      return { water, workout, mood, rest, energy: original };
+    }),
+    [sleep, sl] = useState(() => {
+      const value = day(d).sleep;
+      return value == null ? "" : clockSleep(value);
+    });
   function clockSleep(v: number) {
     return pad(Math.floor(v / 60)) + ":" + pad(v % 60);
   }
@@ -446,7 +478,7 @@ export function Vitals({ d }: { d: string }) {
         setDay(
           {
             ...info,
-            filled: info.water === day(d).water ? info.filled : undefined,
+            filled: info.water === day(d).water ? day(d).filled : undefined,
             sleep: sleep
               ? +sleep.slice(0, 2) * 60 + +sleep.slice(3)
               : undefined,
@@ -490,8 +522,7 @@ export function Vitals({ d }: { d: string }) {
       {(
         [
           ["water", "Agua · ml", 20000],
-          ["energyAM", "Energía inicial · %", 100],
-          ["energy", "Energía final · %", 100],
+          ["energy", "Energía al despertar · %", 100],
           ["workout", "Ejercicio · min", 1440],
         ] as const
       ).map(([k, label, max]) => (
@@ -500,6 +531,7 @@ export function Vitals({ d }: { d: string }) {
             type="number"
             min={0}
             max={max}
+            required={k === "energy" && original != null}
             value={info[k] ?? ""}
             onChange={(e) =>
               set({
@@ -531,7 +563,11 @@ export function Vitals({ d }: { d: string }) {
         />
         Descanso planificado
       </label>
-      <small>Editar el historial no reorganiza la agenda.</small>
+      <small>
+        {d === today && original == null && s.settings.auto
+          ? "Si registras 40 % o menos, se ajustarán las tareas flexibles de hoy."
+          : "Corregir este registro no mueve las tareas."}
+      </small>
       <button className="solid">Guardar registro</button>
     </form>
   );

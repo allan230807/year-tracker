@@ -1,6 +1,17 @@
 import { useState, useEffect, useRef, memo } from "react";
 import { day, s, today, pop, go, jump } from "./store";
-import { add, seq, wd, fmt, mins, due, done, names, hours } from "./core";
+import {
+  morningEnergy,
+  add,
+  seq,
+  wd,
+  fmt,
+  mins,
+  due,
+  done,
+  names,
+  hours,
+} from "./core";
 import { Card, Heading, Tabs, Arrows } from "./ui";
 import { vitals } from "./daily";
 import { editTask, TaskLine, tasks } from "./agenda";
@@ -25,7 +36,7 @@ export function metric(d: string, i: number, g = -1) {
       ).length || undefined
     );
   return [
-    v.energy ?? v.energyAM,
+    morningEnergy(v),
     v.mood,
     v.sleep != null ? +(v.sleep / 60).toFixed(1) : undefined,
     v.water,
