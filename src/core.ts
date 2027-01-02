@@ -1,3 +1,4 @@
+import type { Book } from "./books.ts";
 export const START = "2027-01-01";
 export const pad = (n: number) => ("0" + n).slice(-2);
 export const iso = (d = new Date()) =>
@@ -75,6 +76,7 @@ export type Day = {
   rest?: boolean;
   light?: boolean;
   initialPlan?: number;
+  zeroHours?: boolean;
 };
 export const morningEnergy = (day?: Day) => day?.energyAM ?? day?.energy;
 export type Item = {
@@ -122,6 +124,7 @@ export type Campus = {
   archive?: unknown;
 };
 export type State = {
+  books?: Book[];
   weeklyGoals?: Record<string, string>;
   campus?: Campus;
   timer?: { start: number; goal: number; title: string; day: string };

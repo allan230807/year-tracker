@@ -1,0 +1,282 @@
+.library {
+  display: grid;
+  align-items: start;
+  grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr);
+  gap: var(--gap);
+}
+.library .glass {
+  min-width: 0;
+}
+.library .pill,
+.pageForm button {
+  min-height: 42px;
+  font-size: var(--caption);
+  flex-shrink: 0;
+}
+.nowReading + .nowReading,
+.wishBook + .wishBook {
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+  margin-top: 18px;
+}
+.bookLine {
+  display: flex;
+  align-items: center;
+  gap: clamp(13px, 1.8vw, 28px);
+  margin-top: 18px;
+}
+.bookCover {
+  width: clamp(92px, 25%, 144px);
+  display: block;
+  flex: none;
+  aspect-ratio: 96/136;
+  position: relative;
+  background:
+    linear-gradient(
+      90deg,
+      #0008,
+      #fff3 4%,
+      #0004 8%,
+      #0007 9%,
+      #fff2 10%,
+      transparent 12%
+    ),
+    repeating-linear-gradient(50deg, #00000009 0 1px, #fff1 1px 2px),
+    radial-gradient(ellipse at 48% 30%, #fff2, #0005), var(--binding);
+  transform: perspective(480px) rotateY(-9deg) rotateZ(-4deg);
+  border-radius: 6px 3px 4px 6px;
+  box-shadow:
+    inset 0 0 0 1px #fff2,
+    inset -1px -1px 2px #0006,
+    1px 2px #d9c399,
+    2px 4px #bbaa8f,
+    3px 6px var(--binding),
+    5px 13px 13px #03031068;
+  margin: 4px 3px 8px 0;
+  color: #f5d6a1;
+}
+.bookCover svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  stroke-width: 0.86;
+}
+.bookTitle {
+  font:
+    510 var(--display)/1.06 "Newsreader Variable",
+    Georgia,
+    serif;
+  letter-spacing: -0.038em;
+  overflow-wrap: anywhere;
+  display: block;
+  margin-bottom: 5px;
+}
+.bookTitle svg {
+  color: var(--dim);
+  vertical-align: baseline;
+}
+.bookmarkLine {
+  font-size: var(--caption);
+  margin: 20px 0 9px;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.bookmarkLine b {
+  color: #ffdfb6;
+  font-variant-numeric: tabular-nums;
+}
+.bookTrack {
+  height: 10px;
+  background: #0c071a50;
+  box-shadow:
+    inset 0 1px 3px #0004,
+    0 1px #fff3;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.bookTrack span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  box-shadow: inset 0 1px 2px #fffc;
+  background: linear-gradient(90deg, #eb8e99, #ffdfb9);
+}
+.pageForm {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 24px;
+}
+.pageForm label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: var(--caption);
+}
+.pageForm label input[type="number"] {
+  width: 86px;
+  padding: 9px 10px;
+  min-height: 42px;
+  font-variant-numeric: tabular-nums;
+}
+.pageForm .light {
+  margin-left: auto;
+}
+.bookHistory {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.bookHistory summary {
+  cursor: pointer;
+  font-size: var(--caption);
+  color: var(--dim);
+}
+.bookHistory > div {
+  margin: 12px 2px;
+}
+.wishBook small:empty {
+  display: none;
+}
+.towerCard {
+  background:
+    radial-gradient(ellipse at 50% 87%, #daa57422, transparent 68%),
+    linear-gradient(120deg, #ffffff12, #17122730);
+  overflow: hidden;
+}
+.tower {
+  min-height: 236px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  max-width: 490px;
+  margin: auto;
+  padding: 28px 8px 0;
+}
+.emptyTower {
+  text-align: center;
+  max-width: 245px;
+  margin: auto;
+  padding: 12px 0;
+}
+.emptyTower svg {
+  color: #ebc697;
+  stroke-width: 1.25;
+}
+.woodShelf {
+  margin: 0 auto 14px;
+  max-width: 510px;
+  height: 13px;
+  background:
+    linear-gradient(#eed3a3a6 0%, #b58c6a99 35%, #7a493d99 46%, #38221ef5),
+    repeating-linear-gradient(3deg, #5a261c 0px, #b68459 3px, #431910 4px);
+  box-shadow:
+    inset 0 1px #fff8,
+    0 8px 14px #09051066;
+  border-radius: 3px 3px 6px 6px;
+}
+.bookSpine {
+  width: var(--length);
+  min-height: var(--thickness);
+  margin-left: var(--offset);
+  position: relative;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 2px;
+  isolation: isolate;
+  border-radius: 9px 5px 6px 10px;
+  padding: 8px 40px;
+  text-align: center;
+  color: #ffe2ab;
+  text-shadow: 0 -1px 0 #20131a;
+  background:
+    linear-gradient(
+      180deg,
+      #120709ad,
+      #fef2ca42 14%,
+      transparent 39%,
+      #0002 70%,
+      #0007 96%
+    ),
+    repeating-linear-gradient(45deg, #ffffff04 1px 2px, #08071608 2px 3px),
+    var(--binding);
+  box-shadow:
+    0 3px 6px #0009,
+    inset 0 1px 1px #fffece33,
+    inset -4px 0 6px #0006;
+  transition: translate 0.28s;
+}
+.bookSpine:before,
+.bookSpine:after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 16px;
+  border-inline: 1px solid #e3bd7c9c;
+  width: 5px;
+  box-shadow: 3px 0 0 -1px #dbbd8538;
+}
+.bookSpine:after {
+  left: auto;
+  right: 16px;
+}
+.bookSpine span {
+  font:
+    540 var(--body)/1.12 "Newsreader Variable",
+    Georgia,
+    serif;
+  letter-spacing: 0.01em;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.bookSpine small {
+  font-size: var(--caption);
+  line-height: 1.18;
+  color: #fdedd2;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+@media (hover: hover) {
+  .bookSpine:hover {
+    translate: 5px -1px;
+  }
+}
+@media (max-width: 900px) {
+  .library {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tower {
+    min-height: 160px;
+  }
+}
+@media (max-width: 550px) {
+  .library .pill,
+  .pageForm button.solid {
+    padding-inline: 13px;
+  }
+  .bookCover {
+    width: 26%;
+  }
+  .bookmarkLine {
+    margin-top: 12px;
+  }
+  .pageForm {
+    gap: 7px;
+    margin-top: 17px;
+  }
+  .pageForm label {
+    gap: 5px;
+  }
+  .pageForm label input[type="number"] {
+    width: 68px;
+  }
+  .pageForm .light {
+    margin-left: 0;
+    padding: 0 5px;
+  }
+  .bookmarkLine svg {
+    display: none;
+  }
+}

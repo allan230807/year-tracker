@@ -247,8 +247,12 @@ export function HabitsToday({ d = today }: { d?: string }) {
                 transition={{ duration: 0.32, ease: [0.25, 0.75, 0.24, 1] }}
               >
                 <button
-                  aria-label={"Editar " + h.title}
-                  onClick={() => habitForm(h)}
+                  aria-label={
+                    h.title === "Leer" ? "Abrir Lecturas" : "Editar " + h.title
+                  }
+                  onClick={() =>
+                    h.title === "Leer" ? go("Lecturas") : habitForm(h)
+                  }
                 >
                   <span className="icon">
                     <Icon size={18} />

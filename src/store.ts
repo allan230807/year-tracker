@@ -1,3 +1,4 @@
+import { validBook } from "./books.ts";
 import { produce } from "immer";
 import { useSyncExternalStore, type ReactNode } from "react";
 import {
@@ -215,6 +216,7 @@ export function valid(v: any): v is State {
     new Set(xs.map((x) => x.id)).size === xs.length;
   return (
     record(v) &&
+    (v.books === undefined || list(v.books, validBook)) &&
     list(
       v.tasks,
       (t) =>
@@ -257,7 +259,10 @@ export function valid(v: any): v is State {
     record(v.days) &&
     Object.entries(v.days).every(
       ([d, a]: [string, any]) =>
-        daily(d) && record(a) && (!a.checks || Array.isArray(a.checks)),
+        daily(d) &&
+        record(a) &&
+        (a.zeroHours === undefined || typeof a.zeroHours === "boolean") &&
+        (!a.checks || Array.isArray(a.checks)),
     )
   );
 }

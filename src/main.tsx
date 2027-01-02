@@ -1,4 +1,5 @@
-import { ChevronLeft, ChevronRight, Trees } from "lucide-react";
+import { Library, editBook } from "./library";
+import { ChevronLeft, ChevronRight, Trees, LibraryBig } from "lucide-react";
 import { preview, firstDay, focus, setFocus } from "./store";
 import { add } from "./core";
 import { GardenWidget, Garden } from "./garden";
@@ -94,6 +95,7 @@ const glyphs = [
   Ellipsis,
 ];
 const extra = [
+  "Lecturas",
   "Hábitos",
   "Bienestar",
   "Micrometas",
@@ -269,8 +271,17 @@ function Home() {
   );
 }
 function More() {
-  const symbols = [CheckCircle2, Activity, Target, History, Settings, Trees];
+  const symbols = [
+    LibraryBig,
+    CheckCircle2,
+    Activity,
+    Target,
+    History,
+    Settings,
+    Trees,
+  ];
   const detail = [
+    "Mi biblioteca y torre de libros",
     "Días, frecuencia y seguimiento",
     "Energía, sueño y ejercicio",
     "Proyectos e intereses personales",
@@ -344,6 +355,14 @@ function Quick() {
             }
         }}
       />
+      {s.books
+        ?.filter((b) => q && fold(b.title + " " + b.author).includes(fold(q)))
+        .slice(0, 4)
+        .map((b) => (
+          <button className="pill" key={b.id} onClick={() => editBook(b)}>
+            {b.title} · Lecturas ↗
+          </button>
+        ))}
       {hits.map((x) => (
         <button className="pill" key={x.id} onClick={() => openItem(x.kind, x)}>
           {x.title} ↗
@@ -372,6 +391,9 @@ function Quick() {
         </button>
         <button className="pill" onClick={() => vitals()}>
           Bienestar
+        </button>
+        <button className="pill" onClick={() => editBook(undefined, q)}>
+          Libro
         </button>
         {Object.entries({
           note: "Nota",
@@ -834,6 +856,8 @@ function App() {
               <Suspense fallback={<Card>Preparando gráficos…</Card>}>
                 {page === "Hoy" ? (
                   <Home key={focus} />
+                ) : page === "Lecturas" ? (
+                  <Library />
                 ) : page === "Mi jardín" ? (
                   <Garden />
                 ) : page === "Semana" ? (

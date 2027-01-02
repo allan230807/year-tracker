@@ -1,3 +1,5 @@
+import { compareDays } from "./comparison";
+import { Comparison } from "./compare";
 import { useState } from "react";
 import {
   AreaChart,
@@ -133,7 +135,8 @@ export function Balance({ health = false }: { health?: boolean }) {
   const dates = seq(n)
     .map((i) => add(today, i - n + 1))
     .filter((d) => d >= START || d === today);
-  const rows = dates.map((d) => {
+  const totals = compareDays(s, dates);
+  const rows = dates.map((d, index) => {
     const hs = due(s, d),
       v = day(d);
     return {
@@ -144,7 +147,8 @@ export function Balance({ health = false }: { health?: boolean }) {
         : undefined,
       Estudio: hours(mins(s, d, 2) + mins(s, d, 3)),
       Emprendimiento: hours(mins(s, d, 1)),
-      Total: hours(mins(s, d)),
+      Total:
+        totals[index].work == null ? undefined : +totals[index].work.toFixed(2),
       Sueño: metric(d, 4),
       Agua: v.water,
       Ánimo: v.mood,
@@ -154,7 +158,7 @@ export function Balance({ health = false }: { health?: boolean }) {
       Notas: s.items.filter((t) => t.day === d && t.kind === "note").length,
     };
   });
-  const time = [2, 3, 1].map((g) => ({
+  const time = [2, 3, 1, 0].map((g) => ({
     name: names[g],
     value: hours(dates.reduce((a, d) => a + mins(s, d, g), 0)),
   }));
@@ -201,11 +205,15 @@ export function Balance({ health = false }: { health?: boolean }) {
           Mapa anual ↗
         </button>
       </div>
+      {!health && <Comparison dates={dates} />}
       <div className="stats">
         {[
           [
             "Horas de dedicación",
-            hours(dates.reduce((a, d) => a + mins(s, d), 0)) + " h",
+            totals.some((x) => x.work != null)
+              ? +totals.reduce((sum, x) => sum + (x.work ?? 0), 0).toFixed(2) +
+                " h"
+              : "—",
           ],
           ["Energía media", avg == null ? "—" : avg + " %"],
           [

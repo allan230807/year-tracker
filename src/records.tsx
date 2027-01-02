@@ -108,7 +108,7 @@ export const schema: Record<
   session: {
     name: "Sesión",
     value: "Duración · min",
-    tip: "Anota el tiempo real. El gráfico de dedicación reúne Universidad, Formación y Emprendimiento.",
+    tip: "Anota el tiempo real. La comparación en Gráficos reúne las sesiones de las cuatro metas.",
   },
   note: {
     name: "Nota",

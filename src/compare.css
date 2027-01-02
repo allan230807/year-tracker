@@ -1,0 +1,180 @@
+.comparison .pick {
+  font-size: var(--caption);
+  border-radius: 24px;
+  padding: 10px 16px;
+}
+.compareDay,
+.readouts,
+.patterns {
+  display: grid;
+  gap: 8px;
+  text-align: center;
+  align-items: center;
+}
+.compareDay {
+  grid-template-columns: 44px auto 44px;
+  max-width: 320px;
+  margin: 4px auto 16px;
+  justify-items: center;
+}
+.compareDay button {
+  min-height: 40px;
+}
+.compareDay .round {
+  width: 40px;
+}
+.readouts,
+.patterns {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.readouts strong {
+  font-size: var(--heading);
+  font-variant-numeric: tabular-nums;
+  margin-top: 4px;
+}
+.timeline {
+  position: relative;
+  height: clamp(174px, 23vw, 272px);
+  margin: 34px 43px 48px 38px;
+  isolation: isolate;
+  touch-action: pan-y;
+}
+.timeline svg,
+.timeline input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.timeline input {
+  opacity: 0;
+  margin: 0;
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+.timeline:has(input:focus-visible) {
+  outline: 1px solid #fffa;
+  outline-offset: 7px;
+}
+.timeline .guide {
+  position: absolute;
+  width: 100%;
+  height: 1px;
+  background: #ffffff1c;
+  color: var(--dim);
+  font-size: var(--caption);
+}
+.guide span {
+  position: absolute;
+  transform: translateY(-50%);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.guide span:first-child {
+  right: calc(100% + 9px);
+}
+.guide span:last-child {
+  left: calc(100% + 9px);
+  color: #ffb8bc;
+}
+.dayTick {
+  position: absolute;
+  top: calc(100% + 12px);
+  transform: translateX(-50%);
+}
+.dayCursor {
+  width: 1px;
+  background: linear-gradient(transparent, #fffb, transparent);
+  position: absolute;
+  inset-block: -10px;
+}
+.timeline i {
+  position: absolute;
+  border-radius: 50%;
+  width: 6px;
+  height: 6px;
+  background: currentColor;
+  translate: -50% -50%;
+  box-shadow: 0 0 0 1px #13111b;
+  transition: box-shadow 0.25s;
+}
+.timeline i.chosen {
+  box-shadow:
+    0 0 0 2px #271e30,
+    0 0 0 3px currentColor,
+    0 0 15px currentColor;
+}
+.compareActions {
+  gap: 8px;
+  justify-content: center;
+  margin-bottom: 16px;
+}
+.compareActions button {
+  font-size: var(--caption);
+  min-height: 42px;
+  padding-inline: 12px;
+}
+.patterns {
+  padding: 18px 0;
+  border-block: 1px solid var(--line);
+  align-items: start;
+}
+.patterns > div + div {
+  border-left: 1px solid var(--line);
+}
+.patterns strong {
+  margin-block: 5px 1px;
+  font-variant-numeric: tabular-nums;
+}
+.compareHint,
+.comparison details {
+  display: block;
+  font-size: var(--caption);
+  margin-top: 12px;
+}
+.comparison summary {
+  cursor: pointer;
+  font-weight: 540;
+}
+@media (max-width: 610px) {
+  .comparison .pick {
+    width: 100%;
+  }
+  .patterns {
+    grid-template-columns: 1fr;
+    text-align: left;
+    gap: 12px;
+  }
+  .patterns > div + div {
+    border: none;
+  }
+  .patterns > div {
+    display: grid;
+    align-items: center;
+    grid-template-columns: 1fr auto;
+  }
+  .patterns strong {
+    margin: 0;
+  }
+  .patterns small:last-child {
+    grid-column: 1/-1;
+  }
+  .compareActions {
+    justify-content: space-between;
+  }
+  .compareActions button.light {
+    padding-inline: 0;
+  }
+  .compareActions button.pill {
+    flex: 1;
+  }
+  .readouts {
+    gap: 0;
+  }
+}
+@media (max-width: 389px) {
+  .readouts strong {
+    font-size: var(--body);
+  }
+}
