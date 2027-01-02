@@ -103,6 +103,12 @@ export function setDay(values: DailyFields, key = today, msg = "") {
     (d) => {
       const rec = (d.days[key] ??= {});
       Object.assign(rec, fields);
+      if (
+        fields.checks &&
+        rec.readingCheck &&
+        !fields.checks.includes(rec.readingCheck)
+      )
+        delete rec.readingCheck;
       if (level != null && level !== previous) {
         // Retain legacy records untouched until their owner explicitly corrects them.
         if (rec.energyAM != null) rec.energyAM = level;
@@ -256,11 +262,21 @@ export function valid(v: any): v is State {
         Object.entries(v.weeklyGoals).every(
           ([k, g]) => daily(k) && text(g),
         ))) &&
+    (v.completedWeeks == null ||
+      (record(v.completedWeeks) &&
+        Object.entries(v.completedWeeks).every(
+          ([k, value]) =>
+            daily(k) && value === true && text(v.weeklyGoals?.[k]),
+        ))) &&
     record(v.days) &&
     Object.entries(v.days).every(
       ([d, a]: [string, any]) =>
         daily(d) &&
         record(a) &&
+        (a.readingCheck === undefined ||
+          (text(a.readingCheck) &&
+            Array.isArray(a.checks) &&
+            a.checks.includes(a.readingCheck))) &&
         (a.zeroHours === undefined || typeof a.zeroHours === "boolean") &&
         (!a.checks || Array.isArray(a.checks)),
     )

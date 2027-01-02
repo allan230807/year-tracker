@@ -1,8 +1,13 @@
 import { compareDays } from "./comparison";
 import { Comparison } from "./compare";
-import { useState } from "react";
+import { dailyPages } from "./books";
+import { WeeklyChart } from "./outcomes";
+import { useState, type ReactNode } from "react";
 import {
-  AreaChart,
+  ComposedChart,
+  Line,
+  Bar,
+  ReferenceLine,
   Area,
   XAxis,
   YAxis,
@@ -41,34 +46,62 @@ const tooltip = {
   itemStyle: { color: "white" },
   cursor: { fill: "#ffffff0a" },
 };
+type PlotKind = "area" | "line" | "bars" | "dots" | "step";
+type PlotSpec = {
+  kind: PlotKind;
+  title: string;
+  fields: string[];
+  health?: boolean;
+  limit?: number;
+  color?: string;
+  whole?: boolean;
+  target?: number;
+};
 export function Graph({
   title,
   rows,
   fields,
-}: {
-  title: string;
+  kind = "area",
+  limit,
+  color,
+  whole,
+  target,
+  children,
+}: Omit<PlotSpec, "kind"> & {
+  kind?: PlotKind;
   rows: Record<string, any>[];
-  fields: string[];
+  children?: ReactNode;
 }) {
-  const Chart = AreaChart;
-  const empty =
-    !rows.some((row) => fields.some((k) => row[k] != null)) ||
-    (fields.includes("Cobrado") && !rows.some((r) => r.Cobrado || r.Gastos));
+  const pageLabels = fields.includes("Páginas") && rows.length <= 7;
+  const palette = color ? [color, ...colors.slice(1)] : colors;
+  const empty = !rows.some((row) =>
+    fields.some(
+      (k) => row[k] != null && (!fields.includes("Cobrado") || row[k] > 0),
+    ),
+  );
   return (
     <Card cls="graph">
       <Heading title={title} />
-      <div className="row wrap">
-        {fields.map((k, i) => (
-          <small key={k} style={{ color: colors[i] }}>
-            ● {k}
-          </small>
-        ))}
-      </div>
+      {children ?? (
+        <div className="row wrap">
+          {fields.map((k, i) => (
+            <small key={k} style={{ color: palette[i] }}>
+              ● {k}
+            </small>
+          ))}
+          {target && <small>Objetivo · {target} ml</small>}
+        </div>
+      )}
       <div className="plot">
         <ResponsiveContainer width="100%" height="100%">
-          <Chart
+          <ComposedChart
             data={rows}
-            margin={{ top: 14, right: 8, bottom: 0, left: -18 }}
+            margin={{
+              top: pageLabels ? 26 : 14,
+              right: 8,
+              bottom: 0,
+              left: -18,
+            }}
           >
             <CartesianGrid stroke="#ffffff14" vertical={false} />
             <XAxis
@@ -80,26 +113,86 @@ export function Graph({
               minTickGap={13}
             />
             <YAxis
+              domain={kind === "dots" ? [1, 5] : [0, limit ?? "auto"]}
+              ticks={
+                kind === "dots"
+                  ? [1, 2, 3, 4, 5]
+                  : limit === 100
+                    ? [0, 25, 50, 75, 100]
+                    : undefined
+              }
+              allowDecimals={!whole}
               fontSize="var(--caption)"
               axisLine={false}
               stroke="#cbc6d0"
               tickLine={false}
             />
             <Tooltip {...tooltip} />
-            {fields.map((k, i) => (
-              <Area
-                key={k}
-                dataKey={k}
-                stroke={colors[i]}
-                strokeWidth={2.6}
-                animationDuration={630}
-                fill={colors[i]}
-                fillOpacity={0.12}
-                dot={rows.length > 32 ? false : { r: 3 }}
-                type="monotone"
+            {target && (
+              <ReferenceLine
+                y={target}
+                ifOverflow="extendDomain"
+                strokeDasharray="5 4"
+                stroke="#f7deba"
               />
-            ))}
-          </Chart>
+            )}
+            {fields.map((k, i) => {
+              const stroke = palette[i];
+              const dot = rows.length > 32 ? false : { r: 3 };
+              const base = { dataKey: k, animationDuration: 540 };
+              if (kind === "bars")
+                return (
+                  <Bar
+                    key={k}
+                    {...base}
+                    label={
+                      pageLabels
+                        ? {
+                            position: "top",
+                            fill: "#ffe4c3",
+                            fontSize: "var(--caption)",
+                          }
+                        : false
+                    }
+                    maxBarSize={38}
+                    fill={stroke}
+                    fillOpacity={0.86}
+                    radius={[5, 5, 0, 0]}
+                  />
+                );
+              if (kind === "area")
+                return (
+                  <Area
+                    key={k}
+                    {...base}
+                    stroke={stroke}
+                    strokeWidth={2.4}
+                    fill={stroke}
+                    fillOpacity={0.13}
+                    dot={dot}
+                    type="monotone"
+                  />
+                );
+              return (
+                <Line
+                  key={k}
+                  {...base}
+                  stroke={stroke}
+                  strokeWidth={kind === "dots" ? 0 : 2.5}
+                  dot={
+                    kind === "dots"
+                      ? {
+                          r: rows.length > 32 ? 3 : 5,
+                          fill: stroke,
+                          strokeWidth: 0,
+                        }
+                      : dot
+                  }
+                  type={kind === "step" ? "stepAfter" : "linear"}
+                />
+              );
+            })}
+          </ComposedChart>
         </ResponsiveContainer>
         {empty && <small className="emptyPlot">Aún sin actividad</small>}
       </div>
@@ -109,7 +202,8 @@ export function Graph({
 export function FinanceGraph({ y }: { y: string }) {
   return (
     <Graph
-      title={"Ingresos · " + y}
+      kind="bars"
+      title={"Ingresos y gastos · " + y}
       fields={["Cobrado", "Gastos"]}
       rows={seq(12).map((i) => {
         const d = y + "-" + String(i + 1).padStart(2, "0");
@@ -136,6 +230,11 @@ export function Balance({ health = false }: { health?: boolean }) {
     .map((i) => add(today, i - n + 1))
     .filter((d) => d >= START || d === today);
   const totals = compareDays(s, dates);
+  const pages = dailyPages(s.books);
+  const read = dates.map((d) => pages.get(d) ?? 0);
+  const pageTotal = read.reduce((a, b) => a + b, 0);
+  const readingDays = read.filter(Boolean).length;
+  let milestones = 0;
   const rows = dates.map((d, index) => {
     const hs = due(s, d),
       v = day(d);
@@ -153,7 +252,8 @@ export function Balance({ health = false }: { health?: boolean }) {
       Agua: v.water,
       Ánimo: v.mood,
       Ejercicio: v.workout,
-      Logros: metric(d, 1),
+      Páginas: read[index],
+      Logros: (milestones += metric(d, 1) ?? 0),
       Completadas: s.tasks.filter((t) => t.day === d && t.done).length,
       Notas: s.items.filter((t) => t.day === d && t.kind === "note").length,
     };
@@ -169,18 +269,85 @@ export function Balance({ health = false }: { health?: boolean }) {
     : null;
   const v = morningEnergy(day()),
     typical = v == null ? null : capacity(s, today, v);
-  const charts = [
-    ["Dedicación · horas", "Total"],
-    ["Estudio y negocio · horas", "Estudio", "Emprendimiento"],
-    ["Energía al despertar · %", "Energía"],
-    ["Sueño · horas", "Sueño"],
-    ["Agua · ml", "Agua"],
-    ["Ánimo · 1 a 5", "Ánimo"],
-    ["Hábitos completados · %", "Hábitos"],
-    ["Ejercicio · min", "Ejercicio"],
-    ["Tareas completadas", "Completadas"],
-    ["Resultados de las estrellas", "Logros"],
-    ["Segunda mente", "Notas"],
+  const charts: PlotSpec[] = [
+    {
+      title: "Dedicación · horas",
+      fields: ["Total"],
+      kind: "line",
+      color: "#ffda95",
+    },
+    {
+      title: "Estudio y negocio · horas",
+      fields: ["Estudio", "Emprendimiento"],
+      kind: "line",
+    },
+    {
+      title: "Energía al despertar · %",
+      fields: ["Energía"],
+      kind: "line",
+      limit: 100,
+      health: true,
+    },
+    {
+      title: "Sueño · horas",
+      fields: ["Sueño"],
+      kind: "area",
+      color: "#9fcaff",
+      health: true,
+    },
+    {
+      title: "Agua · ml",
+      fields: ["Agua"],
+      kind: "bars",
+      target: s.settings.water,
+      color: "#8dd6f4",
+      whole: true,
+      health: true,
+    },
+    {
+      title: "Ánimo · 1 a 5",
+      fields: ["Ánimo"],
+      kind: "dots",
+      color: "#ffd099",
+      whole: true,
+      health: true,
+    },
+    {
+      title: "Hábitos completados · %",
+      fields: ["Hábitos"],
+      kind: "area",
+      color: "#c3aeff",
+      limit: 100,
+      health: true,
+    },
+    {
+      title: "Ejercicio · min",
+      fields: ["Ejercicio"],
+      kind: "bars",
+      whole: true,
+      health: true,
+    },
+    {
+      title: "Tareas completadas",
+      fields: ["Completadas"],
+      kind: "bars",
+      whole: true,
+      color: "#a6caff",
+    },
+    {
+      title: "Logros acumulados del período",
+      fields: ["Logros"],
+      kind: "step",
+      whole: true,
+      color: "#f8cf90",
+    },
+    {
+      title: "Segunda mente",
+      fields: ["Notas"],
+      kind: "bars",
+      whole: true,
+      color: "#bfa9ff",
+    },
   ];
   return (
     <div className="stack">
@@ -246,10 +413,36 @@ export function Balance({ health = false }: { health?: boolean }) {
         </small>
       )}
       <div className="two">
+        {!health && (
+          <>
+            <Graph
+              title="Páginas leídas por día"
+              kind="bars"
+              whole
+              fields={["Páginas"]}
+              rows={rows}
+              color="#ffcf9c"
+            >
+              <div className="row spread wrap readStats">
+                <div>
+                  <strong>{pageTotal}</strong>{" "}
+                  <small>
+                    {pageTotal === 1 ? "página" : "páginas"} · {readingDays}{" "}
+                    {readingDays === 1 ? "día de lectura" : "días de lectura"}
+                  </small>
+                </div>
+                <button className="light" onClick={() => go("Lecturas")}>
+                  Lecturas ↗
+                </button>
+              </div>
+            </Graph>
+            <WeeklyChart dates={dates} />
+          </>
+        )}
         {charts
-          .filter((_, i) => !health || (i >= 2 && i <= 7))
-          .map(([title, ...fields]) => (
-            <Graph key={title} title={title} fields={fields} rows={rows} />
+          .filter((chart) => !health || chart.health)
+          .map((chart) => (
+            <Graph key={chart.title} {...chart} rows={rows} />
           ))}
         {!health && (
           <Card>

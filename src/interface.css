@@ -304,6 +304,37 @@ h1 {
     inset 0 0 30px #ffeeff0a,
     0 14px 32px -22px #1605116b;
 }
+.editWeekly {
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: inherit;
+  width: 100%;
+  text-align: left;
+}
+.weeklyCheck {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  border-radius: 24px;
+  min-height: 44px;
+  padding: 8px 15px;
+  font-size: var(--caption);
+  font-weight: 550;
+  background: #ffffff0b;
+  border: 1px solid #ffffff29;
+  transition:
+    background 0.3s,
+    color 0.3s;
+}
+.weeklyCheck span {
+  display: flex;
+}
+.weeklyCheck[aria-pressed="true"] {
+  background: #adcfff20;
+  border-color: #adcfff55;
+  color: #d4e9ff;
+}
 .weeklyGoal strong {
   font:
     490 var(--display)/1.06 "Newsreader Variable",

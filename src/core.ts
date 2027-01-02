@@ -72,6 +72,7 @@ export type Day = {
   mood?: number;
   filled?: number[];
   checks?: string[];
+  readingCheck?: string;
   workout?: number;
   rest?: boolean;
   light?: boolean;
@@ -126,6 +127,7 @@ export type Campus = {
 export type State = {
   books?: Book[];
   weeklyGoals?: Record<string, string>;
+  completedWeeks?: Record<string, true>;
   campus?: Campus;
   timer?: { start: number; goal: number; title: string; day: string };
   revision?: number;

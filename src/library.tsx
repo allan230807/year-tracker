@@ -14,7 +14,7 @@ import {
   type Book,
   type BookStatus,
   progress,
-  recordBook,
+  saveReading,
   shelves,
 } from "./books";
 import { fmt, uid } from "./core";
@@ -39,15 +39,12 @@ function style(b: Book) {
   } as CSSProperties;
 }
 function save(b: Book) {
-  const next = recordBook(s.books ?? [], b, today);
-  const finished =
-    next.find((x) => x.id === b.id)?.status === "read" &&
-    !s.books?.some((x) => x.id === b.id && x.status === "read");
+  let message = "";
   change(
     (d) => {
-      d.books = next;
+      message = saveReading(d, b, today);
     },
-    finished ? "Libro añadido a la torre" : "Lectura guardada",
+    () => message,
   );
 }
 export function editBook(b?: Book, title = "") {

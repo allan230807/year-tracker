@@ -1,3 +1,4 @@
+import { readingHabit } from "./books";
 import { motion, AnimatePresence } from "motion/react";
 import { Heart } from "lucide-react";
 import { useState, useEffect, useRef, useMemo, type PointerEvent } from "react";
@@ -248,10 +249,10 @@ export function HabitsToday({ d = today }: { d?: string }) {
               >
                 <button
                   aria-label={
-                    h.title === "Leer" ? "Abrir Lecturas" : "Editar " + h.title
+                    readingHabit(h) ? "Abrir Lecturas" : "Editar " + h.title
                   }
                   onClick={() =>
-                    h.title === "Leer" ? go("Lecturas") : habitForm(h)
+                    readingHabit(h) ? go("Lecturas") : habitForm(h)
                   }
                 >
                   <span className="icon">
