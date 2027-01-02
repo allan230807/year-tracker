@@ -13,6 +13,7 @@ import {
 } from "recharts";
 import { day, s, today, go } from "./store";
 import {
+  START,
   add,
   seq,
   fmt,
@@ -70,13 +71,13 @@ export function Graph({
             <XAxis
               dataKey="label"
               stroke="#cbc6d0"
-              fontSize={10}
+              fontSize="var(--caption)"
               tickLine={false}
               axisLine={false}
               minTickGap={13}
             />
             <YAxis
-              fontSize={10}
+              fontSize="var(--caption)"
               axisLine={false}
               stroke="#cbc6d0"
               tickLine={false}
@@ -128,7 +129,9 @@ export function FinanceGraph({ y }: { y: string }) {
 
 export function Balance({ health = false }: { health?: boolean }) {
   const [n, set] = useState(7);
-  const dates = seq(n).map((i) => add(today, i - n + 1));
+  const dates = seq(n)
+    .map((i) => add(today, i - n + 1))
+    .filter((d) => d >= START || d === today);
   const rows = dates.map((d) => {
     const hs = due(s, d),
       v = day(d);

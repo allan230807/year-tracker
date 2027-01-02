@@ -1,0 +1,694 @@
+/* Four scales for display, headings, reading and supporting information. */
+html {
+  --dim: #dedbe6;
+}
+h1 {
+  text-wrap: balance;
+}
+.app .glass h2,
+.tileHeading {
+  font-size: var(--heading);
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+  font-weight: 580;
+}
+.app .glass .light,
+.app nav button,
+.app .brand,
+.app .plantLabel small {
+  font-size: var(--caption);
+}
+.app .dateStrip .date {
+  font-size: var(--body);
+  padding-inline: 9px;
+}
+.app .power {
+  font-size: var(--heading);
+  font-weight: 530;
+}
+.app .power span {
+  font-size: var(--body);
+}
+.app .plantLabel strong,
+.app .home .hero .plantLabel strong {
+  font-size: var(--heading);
+  font-family: inherit;
+  font-weight: 590;
+  letter-spacing: -0.04em;
+}
+.app input:not([type="checkbox"]),
+.app select,
+.app textarea {
+  font-size: var(--body);
+}
+.app .brand {
+  letter-spacing: 0.36em;
+}
+.previewNote {
+  font-size: var(--caption);
+  color: #f4d8d6;
+  margin: 0 5px var(--gap);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.previewNote:before,
+.agendaPulse:before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+  background: #ffb9aa;
+  box-shadow: 0 0 12px #ff938b99;
+}
+@media (max-width: 950px) {
+  html {
+    --caption: 0.75rem;
+    --heading: 1.25rem;
+    --display: 1.9375rem;
+  }
+}
+@media (max-width: 359px) {
+  html {
+    --display: 1.75rem;
+    --heading: 1.1875rem;
+  }
+}
+/* Glass transmits two slowly moving lights. Pointer highlights are local. */
+.ambient {
+  inset: -24px;
+  translate: var(--shift-x, 0px) var(--shift-y, 0px);
+  transition: translate 1.2s cubic-bezier(0.19, 1, 0.22, 1);
+}
+.Ciclo .ambient i:not(:last-child) {
+  animation-duration: 50s;
+}
+.ambient:after {
+  background:
+    radial-gradient(ellipse 20% 16% at 42% 32%, #ffc7d52b, transparent),
+    radial-gradient(ellipse 32% 32% at 67% 59%, #b5ddff18, transparent);
+  animation-duration: 12s;
+}
+:where(.glass, .mini, .dateStrip, .dialogBody) {
+  position: relative;
+}
+.app:not(.contrast) .layout .glass:not(nav) {
+  -webkit-backdrop-filter: blur(17px) saturate(134%);
+  backdrop-filter: blur(17px) saturate(134%);
+  border-color: #fffbff33;
+  box-shadow:
+    inset 0 1px 0 #fff4,
+    inset 1px 0 1px #ffffff0c,
+    inset -1px -1px 2px #fff2,
+    inset 0 0 18px #ffffff06,
+    0 10px 30px -16px #0006;
+}
+.app:not(.contrast) :is(.glass, .mini, .dateStrip, .dialogBody):before,
+.app:not(.contrast) [data-ripple]:after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  content: "";
+  pointer-events: none;
+  opacity: 0;
+  z-index: 2;
+}
+.app:not(.contrast) :is(.glass, .mini, .dateStrip, .dialogBody):before {
+  background: radial-gradient(
+    ellipse 210px 148px at var(--spot-x, 50%) var(--spot-y, 50%),
+    #fff3,
+    #dae7ff0d 55%,
+    transparent
+  );
+  box-shadow:
+    inset 0 0 0 1px #ffffff42,
+    inset 0 0 9px #ffffff17;
+  transition: opacity 0.5s;
+}
+.app:not(.contrast)
+  :is(.glass, .mini, .dateStrip, .dialogBody)[data-light]:before {
+  opacity: 0.9;
+  transition-duration: 0.14s;
+}
+@property --waveRadius {
+  syntax: "<length>";
+  initial-value: 1px;
+  inherits: false;
+}
+.app:not(.contrast) [data-ripple]:after {
+  background: radial-gradient(
+    circle var(--waveRadius) at var(--origin-x) var(--origin-y),
+    transparent 30%,
+    #d4e7ff15 65%,
+    #ffffff47 78%,
+    #f1edff16 83%,
+    transparent
+  );
+  animation: waveIn 0.68s ease-out;
+}
+.app:not(.contrast) [data-ripple="b"]:after {
+  animation-name: waveNext;
+}
+@keyframes waveIn {
+  from {
+    --waveRadius: 4px;
+    opacity: 0.94;
+  }
+  to {
+    --waveRadius: 255px;
+    opacity: 0;
+  }
+}
+@keyframes waveNext {
+  from {
+    --waveRadius: 4px;
+    opacity: 0.94;
+  }
+  to {
+    --waveRadius: 255px;
+    opacity: 0;
+  }
+}
+/* Align the two primary rows. On phones the weekly intention leads. */
+.home > .hero,
+.dayContent {
+  display: grid;
+  gap: var(--gap);
+  grid-template-columns: minmax(0, 1.24fr) minmax(0, 1fr);
+}
+.home > .hero .energy {
+  min-height: 146px;
+  justify-content: center;
+}
+.home .energy > .row:first-child {
+  margin: 0;
+}
+.app .home .focus {
+  font-size: var(--caption);
+  min-height: 24px;
+}
+.energy .focus span {
+  color: white;
+}
+.energy .liquidRange {
+  margin: 4px 0;
+  height: 48px;
+  cursor: ew-resize;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.energy .liquidRange input {
+  pointer-events: none;
+  margin: 0;
+}
+.rail {
+  width: 100%;
+  height: 31px;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 100px;
+  background: linear-gradient(180deg, #100d1c69, #19172857);
+  box-shadow:
+    inset 0 2px 5px #05020b70,
+    0 1px 1px #fff5;
+  transition: height 0.26s ease;
+}
+.rail i {
+  display: block;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  overflow: hidden;
+  background-image:
+    linear-gradient(
+      180deg,
+      #ffffff75,
+      transparent 38%,
+      #5215510d 70%,
+      #ffffff55
+    ),
+    linear-gradient(90deg, #fff5, transparent 45%, #fff6);
+  box-shadow:
+    inset -3px 0 4px #ffffffb8,
+    inset 0 1px 2px #fff8,
+    0 0 18px #ffd9fa47;
+  transition:
+    transform 0.32s cubic-bezier(0.2, 0.85, 0.32, 1),
+    background-color 0.35s;
+}
+.rail i:after {
+  position: absolute;
+  content: "";
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 32%,
+    #ffffff75 49%,
+    transparent 67%
+  );
+  animation: glassLight 4.6s ease infinite;
+}
+.graduations {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+      90deg,
+      transparent 0 calc(10% - 1px),
+      #ffffff73 calc(10% - 1px) 10%
+    )
+    center/100% 6px no-repeat;
+  mask-image: linear-gradient(90deg, transparent, black 4% 96%, transparent);
+}
+.sliding .rail {
+  height: 36px;
+}
+.sliding .rail i {
+  transition:
+    transform 0.055s linear,
+    background-color 0.12s;
+}
+.weeklyGoal {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 174px;
+  padding: clamp(24px, 2.6vw, 45px);
+  text-align: left;
+  background:
+    radial-gradient(ellipse at 91% 93%, #c79eff24, transparent 58%),
+    linear-gradient(125deg, #faacbf27, #ffffff05 58%, #a9d1ff23), #271f324f;
+}
+.app:not(.contrast) .layout .glass.weeklyGoal {
+  border-color: #ffe4ed60;
+  box-shadow:
+    inset 1px 1px 2px #ffffff4a,
+    inset 0 0 30px #ffeeff0a,
+    0 14px 32px -22px #1605116b;
+}
+.weeklyGoal strong {
+  font:
+    490 var(--display)/1.06 "Newsreader Variable",
+    Georgia,
+    serif;
+  letter-spacing: -0.043em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  width: 100%;
+}
+.goalLabel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--caption);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-weight: 580;
+  color: #ffdbde;
+  width: 100%;
+}
+.goalLabel svg:last-child {
+  margin-left: auto;
+  opacity: 0.8;
+}
+.weeklyGoal,
+.dayAgenda,
+.rituals .dailyTile {
+  animation: liftIn 0.45s cubic-bezier(0.19, 1, 0.22, 1) both;
+}
+.dayContent .dayAgenda {
+  min-height: 190px;
+  height: auto;
+  max-height: 420px;
+}
+.dayAgenda > .spread:first-child {
+  margin-bottom: 6px;
+}
+.agendaPulse {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--dim);
+  font-size: var(--caption);
+  min-height: 27px;
+  margin: 0 0 4px;
+  flex-wrap: wrap;
+}
+.agendaPulse span:nth-child(2) {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.addToday {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 100%;
+  background: #ffffff12;
+  border: 1px solid var(--line);
+  margin-left: auto;
+}
+.agendaPulse span:nth-child(2) + button {
+  margin-left: 0;
+}
+.dayAgenda .inside {
+  overflow-x: hidden;
+}
+.dayAgenda .task {
+  min-height: 52px;
+  overflow: hidden;
+  gap: 8px;
+}
+.dayAgenda .task .tick {
+  margin: 0 6px;
+}
+.dayAgenda .taskbody {
+  gap: 9px;
+  font-weight: 510;
+}
+.dayAgenda .taskbody time {
+  flex: none;
+  width: 46px;
+  letter-spacing: 0;
+  color: var(--dim);
+  font-size: var(--caption);
+}
+.dayAgenda .taskbody small:empty {
+  display: none;
+}
+.task.finishing {
+  pointer-events: none;
+}
+.finishing .taskTitle {
+  background: linear-gradient(currentColor, currentColor) left 55%/100% 2px
+    no-repeat;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  animation: crossOff 0.33s cubic-bezier(0.3, 0.05, 0.24, 1) both;
+}
+@keyframes crossOff {
+  from {
+    background-size: 0% 2px;
+  }
+  to {
+    background-size: 100% 2px;
+  }
+}
+.dayContent .dayAgenda .emptyAgenda {
+  min-height: 0;
+  height: auto;
+  display: flex;
+  align-items: start;
+  justify-content: flex-start;
+  padding: 7px 0;
+}
+.dayAgenda .emptyAgenda .pill {
+  font-size: var(--caption);
+  padding: 9px 13px;
+}
+.dayAgenda .nextExam {
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  margin-top: 8px;
+  padding: 12px 0 1px;
+  background: none;
+  font-size: var(--body);
+}
+.rituals {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--gap);
+}
+.rituals .dailyTile {
+  height: 204px;
+  padding: 16px 18px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.dailyTile > .spread:first-child {
+  margin-bottom: 4px;
+  min-height: 28px;
+}
+.rituals .dailyTile:nth-child(2) {
+  animation-delay: 0.055s;
+}
+.rituals .dailyTile:nth-child(3) {
+  animation-delay: 0.11s;
+}
+.dailyTile .glasses {
+  gap: 2px;
+  justify-content: space-around;
+}
+.dailyTile .glasses button {
+  min-width: 26px;
+  padding: 6px 1px;
+}
+.dailyTile .glasses button span {
+  height: 47px;
+  max-width: 31px;
+}
+.sleepTile .sleepTrend {
+  display: flex;
+  gap: 6px;
+  align-items: stretch;
+  height: 70px;
+  justify-content: space-around;
+}
+.sleepTrend span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  flex: 1;
+}
+.sleepTrend span i {
+  border-radius: 8px;
+  min-height: 2px;
+  width: 60%;
+  max-width: 32px;
+  max-height: calc(100% - 22px);
+  background: linear-gradient(#fffb, #b1c5fa77);
+  transition: height 0.32s;
+}
+.sleepTile button.full:last-child {
+  border-top: 1px solid var(--line);
+  min-height: 40px;
+  padding-top: 10px;
+  font-size: var(--caption);
+}
+.sleepTile strong {
+  font-size: var(--caption);
+  font-weight: 510;
+}
+.habitGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  align-content: start;
+  padding: 0;
+  margin-top: 4px;
+}
+.habitGrid > .habit {
+  min-height: 42px;
+  gap: 4px;
+  margin: 0;
+  padding: 3px 9px;
+  border-radius: 15px;
+}
+.habitGrid .habit button:first-child {
+  gap: 6px;
+  font-size: var(--caption);
+  min-height: 34px;
+  flex: 1;
+}
+.habitGrid .habit .icon {
+  background: none;
+  border: none;
+  box-shadow: none;
+  width: 17px;
+  height: 20px;
+}
+.habitGrid .habit .icon svg {
+  width: 16px;
+  height: 16px;
+}
+.habitGrid > .habit .tick {
+  width: 19px;
+  height: 19px;
+}
+.habitGrid > div:not(.habit) {
+  grid-column: 1/-1;
+}
+@media (min-width: 951px) and (max-width: 1140px) {
+  .rituals .dailyTile {
+    padding: 14px 12px;
+  }
+  .habitGrid .habit .icon {
+    display: none;
+  }
+}
+@media (max-width: 950px) {
+  .home > .hero,
+  .dayContent {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  }
+  .rituals .dailyTile {
+    padding: 14px;
+  }
+  .habitGrid .habit .icon {
+    display: none;
+  }
+}
+@media (max-width: 840px) {
+  .rituals {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .rituals .dailyTile {
+    height: 204px;
+    padding: 13px 16px;
+  }
+  .habitGrid .habit .icon {
+    display: flex;
+  }
+}
+@media (max-width: 690px) {
+  .home > .hero,
+  .dayContent {
+    display: contents;
+  }
+  .home .weeklyGoal {
+    order: -5;
+    gap: 11px;
+    min-height: 106px;
+    padding: 17px 19px;
+  }
+  .home > .captureWrap {
+    order: -4;
+  }
+  .home > .hero .energy {
+    order: -3;
+    min-height: 122px;
+    padding: 13px 17px;
+  }
+  .home .dayAgenda {
+    order: -2;
+    max-height: none;
+    min-height: 0;
+  }
+  .home .bonsaiWidget {
+    order: -1;
+  }
+  .home .dayAgenda .inside {
+    overflow: visible;
+  }
+  .weeklyGoal strong {
+    line-height: 1.08;
+  }
+  .energy .liquidRange {
+    margin: 2px 0;
+  }
+  .app .glass .light {
+    min-height: 32px;
+  }
+  .app .dateStrip .date {
+    padding: 0;
+  }
+  .home .dayAgenda > .spread:first-child {
+    margin-bottom: 0;
+  }
+  .agendaPulse {
+    margin-bottom: 1px;
+  }
+  .dayContent .dayAgenda .emptyAgenda {
+    padding: 5px 0;
+  }
+  .sleepTile button.full:first-child {
+    min-height: 30px;
+  }
+  .app .dateStrip {
+    border-radius: 22px;
+  }
+  .app .homeHeader h1 {
+    font-size: var(--display);
+  }
+  .app nav.glass button {
+    font-size: var(--caption);
+    letter-spacing: -0.04em;
+  }
+}
+@media (max-width: 379px) {
+  .habitGrid .habit .icon {
+    display: none;
+  }
+  .habitGrid > .habit {
+    padding-inline: 7px;
+  }
+}
+
+/* Keep compact tab labels legible, and scroll only if they cannot fit. */
+@media (max-width: 950px) {
+  .tabs button {
+    font-size: var(--caption);
+    font-weight: 540;
+    min-height: 40px;
+    padding-inline: 12px;
+  }
+  .campus > .tabs {
+    width: 100%;
+    gap: 1px;
+  }
+  .campus > .tabs button {
+    flex: 1 0 auto;
+    min-width: max-content;
+    padding-inline: 6px;
+    text-align: center;
+    letter-spacing: -0.025em;
+  }
+  .app .home .rituals .habitTile > .spread {
+    margin-bottom: 2px;
+  }
+}
+@media (max-width: 380px) {
+  .app .home .rituals .dailyTile {
+    padding-inline: 13px;
+  }
+  .app .dateStrip .date {
+    letter-spacing: -0.05em;
+  }
+}
+.liquidRange.unset .rail:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(
+    100deg,
+    transparent 23%,
+    #fbc2d132 48%,
+    #dde0ff44 52%,
+    transparent 76%
+  );
+  animation: glassLight 3.4s ease-in-out infinite;
+}
+.habitGrid .habit .tick:before {
+  inset: -12px;
+}
+.habitGrid .habit .tick {
+  position: relative;
+}
+.app .dayAgenda .task time {
+  min-width: 48px;
+}
+.task.finishing {
+  user-select: none;
+}

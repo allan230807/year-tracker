@@ -10,7 +10,12 @@ import {
   CalendarDays,
 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
+import {
+  AnimatePresence,
+  motion,
+  useIsPresent,
+  useReducedMotion,
+} from "motion/react";
 import {
   ArrowUp,
   ArrowUpRight,
@@ -22,6 +27,7 @@ import {
 } from "lucide-react";
 import {
   today,
+  firstDay,
   focus,
   setFocus,
   s,
@@ -119,6 +125,7 @@ export function TaskEditor({ source }: { source: Task }) {
         <Field label="Fecha">
           <input
             type="date"
+            min={firstDay}
             required
             value={t.day}
             onChange={(e) => patch({ day: e.target.value })}
@@ -258,7 +265,12 @@ export function Capture({ base = today }: { base?: string }) {
   let preview: Task | undefined,
     err = "";
   try {
-    if (text.trim()) preview = parse(text, base, today);
+    if (text.trim()) {
+      const task = parse(text, base, today);
+      if (task.day < firstDay)
+        throw Error("El seguimiento empieza el 1 de enero");
+      preview = task;
+    }
   } catch (e) {
     err = (e as Error).message;
   }
@@ -344,19 +356,37 @@ export function TaskLine({
   compact?: boolean;
   readOnly?: boolean;
 }) {
+  const present = useIsPresent();
+  const finishing =
+    !present && !t.done && !!s.tasks.find((x) => x.id === t.id)?.done;
+  const reduced = useReducedMotion() || s.settings.reduce;
   return (
     <motion.div
       layout="position"
-      initial={{ opacity: 0, y: 5 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, filter: "blur(5px)", scale: 0.95 }}
+      initial={reduced ? false : { opacity: 0, x: -42 }}
+      animate={{ opacity: 1, x: 0 }}
+      transition={{ duration: reduced ? 0 : 0.39, ease: [0.16, 1, 0.3, 1] }}
+      exit="depart"
+      variants={{
+        depart: (completed?: Set<string>) => ({
+          opacity: 0,
+          height: 0,
+          minHeight: 0,
+          transition: {
+            delay: reduced ? 0 : completed?.has(t.id) ? 0.39 : 0,
+            duration: reduced ? 0 : 0.25,
+          },
+        }),
+      }}
       className={
-        "task " + (compact ? "compact " : "") + (t.done ? "completed" : "")
+        "task " +
+        (compact ? "compact " : "") +
+        (t.done ? "completed" : finishing ? "finishing" : "")
       }
     >
       {!readOnly && (
         <Tick
-          checked={t.done}
+          checked={t.done || finishing}
           label={"Completar " + t.title}
           click={() =>
             updateTask(
@@ -372,7 +402,8 @@ export function TaskLine({
           {t.time || (t.fixed ? "Fija" : "Libre")}
         </time>
         <span>
-          {t.title} {t.fixed && <LockKeyhole size={12} />}{" "}
+          <span className="taskTitle">{t.title}</span>{" "}
+          {t.fixed && <LockKeyhole size={12} />}{" "}
           {t.priority && <Star size={12} fill="currentColor" />}
           <small>
             {[
@@ -391,7 +422,9 @@ export function TaskLine({
 export function Agenda({
   moves = [],
   d = today,
+  clock,
 }: {
+  clock: string;
   moves?: Task[];
   d?: string;
 }) {
@@ -404,20 +437,58 @@ export function Agenda({
   const list = tasks(d);
   const open = list.filter((t) => !t.done && !moves.some((x) => x.id === t.id)),
     done = list.filter((t) => t.done);
-  const overdue = calendar.activities.filter((t) => !t.done && t.day < today);
+  const overdue = calendar.activities.filter(
+    (t) => !t.done && t.day >= firstDay && t.day < today,
+  );
   const [showLate, late] = useState(false);
+  const count = open.length + exams.length;
+  const remaining = count === 1 ? "1 actividad" : count + " actividades";
+  const summary = count
+    ? (d === today ? "Hoy tienes " : "") + remaining
+    : moves.length
+      ? "Sin tareas fijas"
+      : done.length
+        ? d === today
+          ? "Todo listo por hoy"
+          : "Todo listo"
+        : "Sin actividades" + (d === today ? " para hoy" : "");
+  const timed = open.find(
+    (t) => t.time && (d > today || (d === today && t.time >= clock)),
+  );
   return (
-    <Card cls="dashCard">
+    <Card cls="dashCard dayAgenda">
       <Heading title="Mi agenda">
         <button className="light" onClick={() => jump(d)}>
           Calendario <ArrowUpRight size={15} />
         </button>
       </Heading>
+      <div className="agendaPulse" aria-live="polite" aria-atomic="true">
+        <motion.span
+          key={summary}
+          initial={{ opacity: 0, x: -8 }}
+          animate={{ opacity: 1, x: 0 }}
+        >
+          {summary}
+        </motion.span>
+        {timed && <span>Próxima · {timed.time}</span>}
+        {count > 0 && (
+          <button
+            className="addToday"
+            aria-label="Agendar actividad"
+            onClick={() => editTask({ day: d })}
+          >
+            <Plus size={18} />
+          </button>
+        )}
+      </div>
       <div className="inside">
         {exams.map((x) => (
           <ExamLine x={x} key={x.id} />
         ))}
-        <AnimatePresence initial={false}>
+        <AnimatePresence
+          initial={false}
+          custom={new Set(done.map((t) => t.id))}
+        >
           {open.map((t) => (
             <TaskLine key={t.id} t={t} />
           ))}
@@ -440,16 +511,16 @@ export function Agenda({
           ))}
         </AnimatePresence>
         {!open.length && !moves.length && !exams.length && (
-          <div className="emptyAgenda">
-            <div className="calendarTile">
-              <span>{fmt(d, { month: "short" })}</span>
-              <b>{+d.slice(-2)}</b>
-            </div>
-            <b>{list.length ? "Todo listo" : "Sin actividades"}</b>
+          <motion.div
+            className="emptyAgenda"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: done.length ? 0.38 : 0 }}
+          >
             <button className="pill" onClick={() => editTask({ day: d })}>
               <Plus size={16} /> Agendar actividad
             </button>
-          </div>
+          </motion.div>
         )}
         {!!done.length && (
           <button className="light full" onClick={() => set(!past)}>
@@ -484,6 +555,7 @@ export function Agenda({
 function move(id: string, d: string) {
   const t = s.tasks.find((x) => x.id === id);
   if (!t || t.fixed || t.day === d) return;
+  if (d < firstDay) return say("El seguimiento empieza el 1 de enero");
   if (t.until && d > t.until)
     return say("La tarea tiene una fecha límite anterior");
   const next = { ...t, day: d };
@@ -696,16 +768,27 @@ export function Week() {
       </div>
       <Card cls="planDay">
         <Heading title={cap(fmt(focus))}>
-          <button className="pill" onClick={() => editTask({ day: focus })}>
+          <button
+            disabled={focus < firstDay}
+            className="pill"
+            onClick={() => editTask({ day: focus })}
+          >
             <Plus size={16} /> Actividad
           </button>
         </Heading>
-        <Capture base={focus} />
+        {focus >= firstDay ? (
+          <Capture base={focus} />
+        ) : (
+          <p>El seguimiento empieza el 1 de enero de 2027.</p>
+        )}
         {events.get(focus)?.map((x) => (
           <ExamLine x={x} key={x.id} />
         ))}
         <p>
-          {tasks(focus).length} actividades · {due(s, focus).length} hábitos ·{" "}
+          {tasks(focus).length}{" "}
+          {tasks(focus).length === 1 ? "actividad" : "actividades"} ·{" "}
+          {due(s, focus).length}{" "}
+          {due(s, focus).length === 1 ? "hábito" : "hábitos"} ·{" "}
           {day(focus).energy ?? day(focus).energyAM ?? "—"} % de energía
         </p>
         <div className={monthly ? "" : "mobileOnly"}>

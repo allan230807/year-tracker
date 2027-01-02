@@ -113,7 +113,25 @@ export function Tabs({
         <button
           key={x}
           className={x === selected ? "active" : ""}
-          onClick={() => on(x)}
+          aria-pressed={x === selected}
+          onClick={(e) => {
+            const button = e.currentTarget;
+            const strip = button.parentElement!;
+            if (strip.scrollWidth > strip.clientWidth) {
+              const point =
+                button.getBoundingClientRect().left -
+                strip.getBoundingClientRect().left;
+              strip.scrollBy({
+                left: point + (button.offsetWidth - strip.clientWidth) / 2,
+                behavior:
+                  s.settings.reduce ||
+                  matchMedia("(prefers-reduced-motion: reduce)").matches
+                    ? "instant"
+                    : "smooth",
+              });
+            }
+            on(x);
+          }}
         >
           {x}
         </button>

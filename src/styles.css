@@ -4,9 +4,13 @@
 html {
   color-scheme: dark;
   font:
-    15px "Inter Variable",
+    100% "Inter Variable",
     sans-serif;
   letter-spacing: -0.022em;
+  --caption: 0.8125rem;
+  --body: 1rem;
+  --heading: 1.3125rem;
+  --display: clamp(2.125rem, 3.25vw, 2.875rem);
   --fg: #fbf9fd;
   --dim: #d3ced9;
   --line: #ffffff24;
@@ -16,7 +20,7 @@ html {
   background: #101015;
 }
 body {
-  min-width: 320px;
+  min-width: min(320px, 100%);
   -webkit-font-smoothing: antialiased;
 }
 button,
@@ -72,7 +76,7 @@ button svg {
 a {
   color: #eef0ff;
   text-decoration: none;
-  font-size: 0.9rem;
+  font-size: var(--body);
 }
 h1,
 h2,
@@ -90,18 +94,19 @@ strong {
 }
 h1 {
   font:
-    480 clamp(2.6rem, 4vw, 4.3rem)/1 "Newsreader Variable",
+    480 var(--display)/1 "Newsreader Variable",
     Georgia,
     serif;
   letter-spacing: -0.055em;
   margin-top: 12px;
 }
 h2 {
-  font-size: clamp(1.24rem, 1.67vw, 1.85rem);
+  font-size: var(--heading);
   letter-spacing: -0.045em;
   line-height: 1.2;
 }
 h3 {
+  font-size: var(--body);
   margin: 16px 0 8px;
 }
 p,
@@ -111,12 +116,12 @@ blockquote {
   line-height: 1.48;
 }
 small {
-  font-size: 0.84rem;
+  font-size: var(--caption);
   letter-spacing: 0;
 }
 p {
   margin: 10px 0;
-  font-size: 0.94rem;
+  font-size: var(--body);
 }
 strong {
   display: block;
@@ -354,7 +359,7 @@ header {
   margin: 0 6px var(--gap);
 }
 .brand {
-  font-size: clamp(0.75rem, 0.92vw, 0.98rem);
+  font-size: var(--caption);
   letter-spacing: 0.47em;
   font-weight: 550;
 }
@@ -362,7 +367,7 @@ header {
   color: #ffffff99;
 }
 .date {
-  font-size: 1.08rem;
+  font-size: var(--body);
   margin-right: 14px;
   font-weight: 500;
 }
@@ -434,7 +439,7 @@ nav button {
   height: 71px;
   border-radius: 60px;
   text-align: center;
-  font-size: 0.75rem;
+  font-size: var(--caption);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -479,7 +484,7 @@ nav button[aria-current] {
 .solid,
 .light,
 .badge {
-  font-size: 0.89rem;
+  font-size: var(--caption);
   font-weight: 500;
   line-height: 1.25;
 }
@@ -565,7 +570,7 @@ nav button[aria-current] {
   color: #d8d5dd;
   white-space: nowrap;
   font: inherit;
-  font-size: 0.83rem;
+  font-size: var(--caption);
 }
 .hint,
 .receipt {
@@ -574,7 +579,7 @@ nav button[aria-current] {
   left: 12px;
   max-width: 95%;
   background: #292730;
-  font-size: 0.9rem;
+  font-size: var(--body);
   border: 1px solid #fff3;
   box-shadow: 0 5px 20px #0005;
   padding: 10px 16px;
@@ -606,16 +611,16 @@ nav button[aria-current] {
     linear-gradient(150deg, #ffffff26, #ffffff03 50%, #ffffff1a), #28242b35;
 }
 .energy h2 {
-  font-size: clamp(1.6rem, 2vw, 2.1rem);
+  font-size: var(--heading);
 }
 .power {
-  font-size: clamp(2rem, 2.55vw, 2.7rem);
+  font-size: var(--display);
   font-weight: 560;
   letter-spacing: -0.055em;
   font-variant-numeric: tabular-nums;
 }
 .power span {
-  font-size: 0.81em;
+  font-size: var(--caption);
 }
 .scale {
   height: 43px;
@@ -647,7 +652,7 @@ nav button[aria-current] {
   text-overflow: ellipsis;
   overflow: hidden;
   white-space: nowrap;
-  font-size: 0.97rem;
+  font-size: var(--body);
 }
 .focus span {
   font-weight: 590;
@@ -667,12 +672,12 @@ nav button[aria-current] {
   stroke-width: 1.4;
 }
 .mini strong {
-  font-size: clamp(0.94rem, 1.15vw, 1.3rem);
+  font-size: var(--body);
   margin-bottom: 5px;
 }
 .mini small {
   color: #f3eff6;
-  font-size: 0.94rem;
+  font-size: var(--body);
 }
 .dashCard {
   height: clamp(323px, 24vw, 392px);
@@ -707,7 +712,7 @@ nav button[aria-current] {
 }
 .calendarTile span {
   text-transform: uppercase;
-  font-size: 0.65rem;
+  font-size: var(--caption);
   letter-spacing: 0.2em;
   background: #ffffff26;
   width: 100%;
@@ -715,7 +720,7 @@ nav button[aria-current] {
   padding: 4px;
 }
 .calendarTile b {
-  font-size: 1.7rem;
+  font-size: var(--heading);
   font-weight: 480;
   padding-bottom: 5px;
 }
@@ -741,13 +746,13 @@ nav button[aria-current] {
 }
 .taskbody small {
   display: block;
-  font-size: 0.74rem;
+  font-size: var(--caption);
   margin-top: 3px;
 }
 .task time {
   font-variant-numeric: tabular-nums;
   color: #ece7ed;
-  font-size: 0.87rem;
+  font-size: var(--caption);
 }
 .completed .taskbody,
 .isDone button:first-child {
@@ -773,7 +778,7 @@ nav button[aria-current] {
   padding: 6px 12px 6px 7px;
   border: 1px solid #ffffff1a;
   margin-bottom: 7px;
-  font-size: 0.96rem;
+  font-size: var(--body);
 }
 .habit .icon {
   border-radius: 12px;
@@ -870,7 +875,7 @@ nav button[aria-current] {
   width: 100%;
 }
 .sleepBars small {
-  font-size: 0.68rem;
+  font-size: var(--caption);
 }
 .heat {
   padding-bottom: 14px;
@@ -888,7 +893,7 @@ nav button[aria-current] {
   min-width: 700px;
 }
 .heatgrid small {
-  font-size: 0.66rem;
+  font-size: var(--caption);
   color: var(--dim);
   white-space: nowrap;
   text-transform: capitalize;
@@ -920,7 +925,7 @@ nav button[aria-current] {
   margin-top: 12px;
 }
 .heat > .row:last-child small {
-  font-size: 0.72rem;
+  font-size: var(--caption);
 }
 .heat select,
 .heat .tabs {
@@ -931,7 +936,7 @@ footer {
   padding: 20px 4px;
   text-align: right;
   color: #ffffff99;
-  font-size: 0.73rem;
+  font-size: var(--caption);
 }
 body:has(dialog[open]) {
   overflow: hidden;
@@ -964,7 +969,7 @@ dialog::backdrop {
   margin-bottom: 20px;
 }
 .dialogBody h2 {
-  font-size: 1.4rem;
+  font-size: var(--heading);
 }
 .dialogBody button {
   overflow-wrap: anywhere;
@@ -1015,7 +1020,7 @@ aside {
   padding: 15px 21px;
   background: #f5f1f7;
   color: #151419;
-  font-size: 0.92rem;
+  font-size: var(--body);
   animation: openToast 0.25s ease-out;
 }
 aside button {
@@ -1056,15 +1061,16 @@ aside button:first-child {
   background: #11121e35;
 }
 .tabs button {
+  flex: none;
   white-space: nowrap;
   padding: 9px 15px;
-  font-size: 0.9rem;
+  font-size: var(--body);
 }
 .tabs button:hover {
   background-color: #ffffff12;
 }
 .feature {
-  font-size: 1.16rem;
+  font-size: var(--heading);
   font-weight: 560;
   gap: 18px;
   min-height: 115px;
@@ -1091,7 +1097,7 @@ aside button:first-child {
   overflow-wrap: anywhere;
 }
 .entry > div {
-  font-size: 0.9rem;
+  font-size: var(--body);
 }
 .clamp {
   max-width: 100%;
@@ -1111,7 +1117,7 @@ aside button:first-child {
 }
 .markdown h1 {
   font: inherit;
-  font-size: 1.3rem;
+  font-size: var(--heading);
 }
 .kanban {
   display: flex;
@@ -1131,7 +1137,7 @@ aside button:first-child {
   width: 100%;
   padding: 10px 5px;
   border-radius: 7px;
-  font-size: 0.95rem;
+  font-size: var(--body);
   overflow-wrap: anywhere;
 }
 .kanban button[draggable] {
@@ -1217,13 +1223,13 @@ progress::-webkit-progress-value {
 }
 .compact .taskbody {
   display: block;
-  font-size: 0.87rem;
+  font-size: var(--caption);
   cursor: grab;
   padding: 3px;
 }
 .compact time {
   display: block;
-  font-size: 0.75rem;
+  font-size: var(--caption);
   margin: 0 0 9px;
 }
 .mobileOnly {
@@ -1269,7 +1275,7 @@ progress::-webkit-progress-value {
   border: 1px solid #ffffff60;
   backdrop-filter: blur(18px);
   text-align: center;
-  font-size: clamp(0.8rem, 1.15vw, 1.32rem);
+  font-size: var(--caption);
   font-weight: 520;
   padding: 7px;
   overflow-wrap: anywhere;
@@ -1289,14 +1295,14 @@ progress::-webkit-progress-value {
 }
 .node small,
 .coreNode small {
-  font-size: 0.76rem;
+  font-size: var(--caption);
   margin-top: 5px;
 }
 .coreNode {
   left: 50%;
   top: 52%;
   width: 29%;
-  font-size: clamp(1rem, 1.7vw, 1.8rem);
+  font-size: var(--body);
   font-weight: 570;
   padding: 14px;
 }
@@ -1310,10 +1316,10 @@ progress::-webkit-progress-value {
   display: block;
   margin-bottom: 8px;
   letter-spacing: 0.14em;
-  font-size: 0.74rem;
+  font-size: var(--caption);
 }
 .step {
-  font-size: 0.93rem;
+  font-size: var(--body);
   min-height: 56px;
 }
 .plot {
@@ -1335,13 +1341,13 @@ progress::-webkit-progress-value {
   gap: 14px;
 }
 .donut p {
-  font-size: 0.8rem;
+  font-size: var(--caption);
 }
 .donut small {
   display: block;
 }
 .graph h2 {
-  font-size: 1.25rem;
+  font-size: var(--heading);
   margin-bottom: 12px;
 }
 .graph {
@@ -1362,12 +1368,11 @@ progress::-webkit-progress-value {
 }
 @media (max-width: 1150px) {
   html {
-    font-size: 14px;
     --pad: 16px;
     --radius: 21px;
   }
   .layout {
-    grid-template-columns: 72px 1fr;
+    grid-template-columns: 84px 1fr;
     gap: 16px;
   }
   .mini {
@@ -1375,13 +1380,13 @@ progress::-webkit-progress-value {
     gap: 8px;
   }
   .mini strong {
-    font-size: 0.95rem;
+    font-size: var(--body);
   }
   .mini small {
-    font-size: 0.82rem;
+    font-size: var(--caption);
   }
   .habit {
-    font-size: 0.9rem;
+    font-size: var(--body);
   }
   .mapLayout {
     grid-template-columns: 1.4fr 1fr;
@@ -1439,10 +1444,10 @@ progress::-webkit-progress-value {
     max-width: 620px;
   }
   .node {
-    font-size: 1.1rem;
+    font-size: var(--body);
   }
   .coreNode {
-    font-size: 1.4rem;
+    font-size: var(--heading);
   }
   nav.glass {
     position: fixed;
@@ -1458,7 +1463,7 @@ progress::-webkit-progress-value {
   nav button {
     height: 55px;
     flex: 1;
-    font-size: 0.7rem;
+    font-size: var(--caption);
     gap: 3px;
   }
   nav svg {
@@ -1482,12 +1487,11 @@ progress::-webkit-progress-value {
     padding: 5px 0;
   }
   .date {
-    font-size: 0.94rem;
+    font-size: var(--body);
   }
 }
 @media (max-width: 690px) {
   html {
-    font-size: 14px;
     --gap: 12px;
     --pad: 17px;
     --radius: 22px;
@@ -1501,12 +1505,12 @@ progress::-webkit-progress-value {
     align-items: flex-start;
   }
   h1 {
-    font-size: clamp(1.95rem, 7.3vw, 2.6rem);
+    font-size: var(--display);
     line-height: 1.04;
     margin: 12px 0 0;
   }
   .brand {
-    font-size: 0.68rem;
+    font-size: var(--caption);
     letter-spacing: 0.42em;
   }
   .round.big {
@@ -1530,10 +1534,10 @@ progress::-webkit-progress-value {
   input,
   select,
   textarea {
-    font-size: 16px;
+    font-size: var(--body);
   }
   .capture input::placeholder {
-    font-size: 13px;
+    font-size: var(--caption);
   }
   .hero,
   .four {
@@ -1549,14 +1553,14 @@ progress::-webkit-progress-value {
     justify-content: flex-start;
   }
   .mini strong {
-    font-size: clamp(0.82rem, 3.25vw, 1rem);
+    font-size: var(--caption);
     margin-bottom: 3px;
   }
   .mini > svg {
     width: 22px;
   }
   .mini small {
-    font-size: 0.84rem;
+    font-size: var(--caption);
   }
   .energy {
     padding: 16px 19px;
@@ -1572,10 +1576,10 @@ progress::-webkit-progress-value {
     margin-bottom: 10px;
   }
   .power {
-    font-size: 2rem;
+    font-size: var(--display);
   }
   .focus {
-    font-size: 0.91rem;
+    font-size: var(--body);
   }
   .three,
   .two {
@@ -1594,11 +1598,11 @@ progress::-webkit-progress-value {
     flex-wrap: wrap;
   }
   .emptyAgenda b {
-    font-size: 0.9rem;
+    font-size: var(--body);
     font-weight: 450;
   }
   .emptyAgenda .pill {
-    font-size: 0.8rem;
+    font-size: var(--caption);
   }
   .calendarTile {
     display: none;
@@ -1610,28 +1614,28 @@ progress::-webkit-progress-value {
     min-width: 810px;
   }
   .legend {
-    font-size: 0.67rem;
+    font-size: var(--caption);
   }
   .glass > .spread:first-child {
     margin-bottom: 13px;
   }
   .glass > h2,
   .glass .spread h2 {
-    font-size: 1.33rem;
+    font-size: var(--heading);
   }
   .energy .spread h2 {
-    font-size: 1.55rem;
+    font-size: var(--heading);
   }
   .node {
-    font-size: clamp(0.69rem, 2.65vw, 0.95rem);
+    font-size: var(--caption);
     padding: 4px;
   }
   .node small,
   .coreNode small {
-    font-size: 0.65rem;
+    font-size: var(--caption);
   }
   .coreNode {
-    font-size: clamp(0.85rem, 3vw, 1.12rem);
+    font-size: var(--caption);
     padding: 7px;
   }
   .sky {
@@ -1650,7 +1654,7 @@ progress::-webkit-progress-value {
     hyphens: auto;
   }
   .tabs {
-    font-size: 0.86rem;
+    font-size: var(--caption);
   }
   .week {
     gap: 3px;
@@ -1665,7 +1669,7 @@ progress::-webkit-progress-value {
     line-height: 29px;
   }
   .wdate small {
-    font-size: 0.75rem;
+    font-size: var(--caption);
   }
   .wdate {
     gap: 3px;
@@ -1715,15 +1719,13 @@ progress::-webkit-progress-value {
     min-height: 88px;
   }
   footer {
-    font-size: 0.68rem;
+    font-size: var(--caption);
   }
   .ambient i {
     inset: -25%;
     background-size: 110% 80%;
   }
-  .power span {
-    font-size: 0.84em;
-  }
+
   .spread {
     gap: 6px;
   }
@@ -1754,10 +1756,10 @@ progress::-webkit-progress-value {
 }
 @media (max-width: 570px) {
   .node span {
-    font-size: clamp(10px, 2.84vw, 13px);
+    font-size: var(--caption);
   }
   .capture input::placeholder {
-    font-size: 14px;
+    font-size: var(--body);
   }
   .habitRow .row {
     gap: 5px;
@@ -1878,52 +1880,6 @@ progress::-webkit-progress-value {
   display: flex;
   align-items: center;
 }
-.rail {
-  height: 25px;
-  width: 100%;
-  overflow: hidden;
-  border-radius: 30px;
-  background: #0a071338;
-  box-shadow:
-    inset 0 2px 4px #03021066,
-    0 1px #ffffff42;
-}
-.rail i {
-  display: block;
-  height: 100%;
-  transform-origin: left;
-  background: linear-gradient(90deg, #eee5fcac, #fff);
-  position: relative;
-  border-radius: 20px;
-  overflow: hidden;
-}
-.rail i:after {
-  content: "";
-  background: linear-gradient(
-    105deg,
-    transparent 33%,
-    #ffffffab 48%,
-    transparent 63%
-  );
-  position: absolute;
-  inset: 0;
-  animation: glassLight 4.3s ease infinite;
-}
-
-.scale input::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  width: 1px;
-  height: 44px;
-}
-.scale input::-moz-range-thumb {
-  width: 1px;
-  height: 44px;
-  border: 0;
-}
-.scale input {
-  margin: 0;
-  touch-action: none;
-}
 .energy .focus {
   max-width: 100%;
   text-overflow: ellipsis;
@@ -1947,7 +1903,7 @@ progress::-webkit-progress-value {
 }
 .relocated b {
   color: white;
-  font-size: 0.8rem;
+  font-size: var(--caption);
 }
 .habit {
   overflow: hidden;
@@ -2016,7 +1972,7 @@ progress::-webkit-progress-value {
 }
 .sleepTile strong {
   font-weight: 530;
-  font-size: 0.94rem;
+  font-size: var(--body);
 }
 .sleepweek {
   display: flex;
@@ -2032,7 +1988,7 @@ progress::-webkit-progress-value {
   gap: 8px;
 }
 .sleepweek small {
-  font-size: 0.78rem;
+  font-size: var(--caption);
 }
 .sleepweek span {
   height: 150px;
@@ -2066,11 +2022,11 @@ progress::-webkit-progress-value {
 .timer h2 small {
   letter-spacing: 0;
   font-weight: 400;
-  font-size: 0.95rem;
+  font-size: var(--body);
 }
 .chrono {
   font-variant-numeric: tabular-nums;
-  font-size: 1.3rem;
+  font-size: var(--heading);
 }
 .shelves,
 .schoolWeek {
@@ -2114,11 +2070,11 @@ progress::-webkit-progress-value {
   width: 100%;
   overflow-wrap: anywhere;
   border-top: 1px solid var(--line);
-  font-size: 0.9rem;
+  font-size: var(--body);
 }
 .classSlot span {
   color: #d7ddff;
-  font-size: 0.8rem;
+  font-size: var(--caption);
 }
 .classLine b {
   white-space: nowrap;
@@ -2132,13 +2088,13 @@ progress::-webkit-progress-value {
   max-width: 100%;
 }
 .exam p {
-  font-size: 0.91rem;
+  font-size: var(--body);
   line-height: 1.5;
   color: var(--dim);
 }
 .exam h3 {
   margin: 8px 0;
-  font-size: 1.15rem;
+  font-size: var(--heading);
 }
 .exam .row:last-child {
   margin-top: 17px;
@@ -2150,7 +2106,7 @@ progress::-webkit-progress-value {
   border: 1px solid #fff3;
   padding: 9px 11px;
   border-radius: 20px;
-  font-size: 0.82rem;
+  font-size: var(--caption);
   transition: background-color 0.2s;
 }
 .docImage {
@@ -2176,7 +2132,7 @@ progress::-webkit-progress-value {
 }
 .login h1 {
   margin: 5px 0 24px;
-  font-size: 3rem;
+  font-size: var(--display);
 }
 .inlineMessage {
   background: #40262b;
@@ -2228,7 +2184,7 @@ progress::-webkit-progress-value {
     grid-template-columns: 1fr 1fr;
   }
   .campus .stats h2 {
-    font-size: 1.65rem;
+    font-size: var(--heading);
   }
   .campus .tabs,
   .stack > .tabs {
@@ -2248,7 +2204,7 @@ progress::-webkit-progress-value {
     min-width: 0;
     flex: 1;
     padding: 1px;
-    font-size: clamp(8px, 2.35vw, 11px);
+    font-size: var(--caption);
     height: 51px;
   }
   nav.glass button span {

@@ -1,11 +1,11 @@
 import { ChevronLeft, ChevronRight, Trees } from "lucide-react";
-import { focus, setFocus } from "./store";
+import { preview, firstDay, focus, setFocus } from "./store";
 import { add } from "./core";
 import { GardenWidget, Garden } from "./garden";
 import { useSwipe } from "./swipe";
 import { createRoot } from "react-dom/client";
 import { useEffect, useState, useRef, type ReactNode } from "react";
-import { motion, MotionConfig } from "motion/react";
+import { motion, MotionConfig, useReducedMotion } from "motion/react";
 import {
   House,
   GraduationCap,
@@ -30,6 +30,9 @@ import "@fontsource-variable/inter";
 import "@fontsource-variable/newsreader";
 import "./styles.css";
 import "./mobile.css";
+import { WeeklyGoal } from "./weekly";
+import { useGlass } from "./glass";
+import "./interface.css";
 import {
   useTick,
   locked,
@@ -145,13 +148,15 @@ function Dock() {
   );
 }
 function DateStrip() {
-  const shift = (n: number) => setFocus(add(focus, n));
+  const shift = (n: number) =>
+    setFocus(add(focus, n) < firstDay ? firstDay : add(focus, n));
   const swipe = useSwipe(shift);
   return (
     <div className="dateStrip" {...swipe}>
       <button
         className="dayArrow"
         aria-label="Día anterior"
+        disabled={focus <= firstDay}
         onClick={() => shift(-1)}
       >
         <ChevronLeft />
@@ -181,12 +186,14 @@ function DateStrip() {
 }
 function Home() {
   const [level, set] = useState<number | null>(null);
-  const band = level == null ? null : level <= 20 ? 20 : level <= 40 ? 40 : 100;
+  const band = level;
   const moves = useMemo(
     () => (focus === today ? forecast(s, today, band) : []),
     [s, today, focus, band],
   );
-  const swipe = useSwipe((n) => setFocus(add(focus, n)));
+  const swipe = useSwipe((n) =>
+    setFocus(add(focus, n) < firstDay ? firstDay : add(focus, n)),
+  );
   // Keep the annual map and charts out of the slider's frame-by-frame updates.
   const reports = useMemo(
     () =>
@@ -202,15 +209,19 @@ function Home() {
   const diary = useMemo(
     () => (
       <>
-        <HabitsToday d={focus} />
-        {focus <= today && <Health d={focus} />}
+        {focus <= today ? (
+          <Health d={focus} grouped />
+        ) : (
+          <HabitsToday d={focus} />
+        )}
       </>
     ),
     [s, today, focus],
   );
+  const clock = new Date().toTimeString().slice(0, 5);
   const plan = useMemo(
-    () => <Agenda d={focus} moves={moves} />,
-    [s, focus, today, moves],
+    () => <Agenda d={focus} moves={moves} clock={clock} />,
+    [s, focus, today, moves, clock],
   );
 
   return (
@@ -231,14 +242,11 @@ function Home() {
           </button>
         </div>
       )}
-      <div
-        className={"three dayContent" + (focus > today ? " future" : "")}
-        key={focus}
-        {...swipe}
-      >
+      <div className="dayContent" key={focus} {...swipe}>
         {plan}
-        {diary}
+        <WeeklyGoal d={focus} />
       </div>
+      {diary}
       {focus === today && (
         <>
           {reports}
@@ -685,6 +693,8 @@ function Login() {
 }
 function App() {
   useTick();
+  const reduced = useReducedMotion() || s.settings.reduce;
+  useGlass(ready && !locked && !reduced && !s.settings.contrast);
   useEffect(() => {
     function keyboard(e: KeyboardEvent) {
       if (locked || !ready) return;
@@ -746,9 +756,7 @@ function App() {
             ? "Calendario"
             : page;
   const settings = s.settings;
-  const reduced =
-    settings.reduce ||
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
   return (
     <MotionConfig reducedMotion={reduced ? "always" : "user"}>
       <div
@@ -796,6 +804,11 @@ function App() {
                 </button>
               </div>
             </header>
+            {preview && (
+              <div className="previewNote" role="note">
+                Vista previa · Nada se guarda hasta el 1 de enero
+              </div>
+            )}
             {problem && (
               <div className="glass row wrap problem">
                 {problem}
@@ -814,13 +827,13 @@ function App() {
                   ? false
                   : { opacity: 0, y: 20, scale: 0.984, filter: "blur(6px)" }
               }
-              animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
+              animate={{ opacity: 1, y: 0, scale: 1, filter: "none" }}
               transition={{ duration: 0.44, ease: [0.16, 1, 0.3, 1] }}
               key={page + star}
             >
               <Suspense fallback={<Card>Preparando gráficos…</Card>}>
                 {page === "Hoy" ? (
-                  <Home />
+                  <Home key={focus} />
                 ) : page === "Mi jardín" ? (
                   <Garden />
                 ) : page === "Semana" ? (
@@ -860,11 +873,13 @@ function App() {
             </motion.div>
             <footer>
               {cloud ? "Nube · " : "Local · "}
-              {problem
-                ? "Pendiente de guardar"
-                : saving
-                  ? "Guardando…"
-                  : "Guardado"}{" "}
+              {preview
+                ? "Vista previa sin guardado"
+                : problem
+                  ? "Pendiente de guardar"
+                  : saving
+                    ? "Guardando…"
+                    : "Guardado"}{" "}
               · {Intl.DateTimeFormat().resolvedOptions().timeZone}
             </footer>
           </main>

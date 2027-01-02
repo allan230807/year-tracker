@@ -2,7 +2,7 @@ import { isExamBlock } from "./calendar";
 import { lazy, Suspense, useState, useRef, useEffect } from "react";
 const Markdown = lazy(() => import("react-markdown"));
 import { Plus, CalendarPlus, Paperclip, Search, Mic } from "lucide-react";
-import { change, close, s, pop, say } from "./store";
+import { firstDay, change, close, s, pop, say } from "./store";
 import { fmt, type Item, names, fold, cash, uid } from "./core";
 import { item, branches } from "./seed";
 import {
@@ -316,6 +316,7 @@ function Editor({ base }: { base: Item }) {
           <input
             type="date"
             required={r.status !== "Sin fecha"}
+            min={kind === "session" ? firstDay : undefined}
             max={
               kind === "session"
                 ? new Date().toLocaleDateString("sv-SE")

@@ -1,6 +1,8 @@
 import { produce } from "immer";
 import { useSyncExternalStore, type ReactNode } from "react";
 import {
+  START,
+  beforeStart,
   iso,
   type State,
   type Task,
@@ -27,6 +29,9 @@ export let s: State = seed(),
   saving = false,
   ready = false,
   undo: undefined | (() => void);
+// Preview edits never become pending writes, even after an undo or a reconnect.
+export const preview = today < START;
+export const firstDay = preview ? today : START;
 let tick = 0,
   version = 0,
   dirty = false,
@@ -79,9 +84,10 @@ export function say(text = "", action?: () => void) {
   refresh();
 }
 export function day(d = today) {
-  return s.days[d] || {};
+  return d < firstDay ? {} : s.days[d] || {};
 }
 export function setDay(values: Partial<Day>, key = today, msg = "") {
+  if (key < firstDay) return say("El seguimiento empieza el 1 de enero");
   change((d) => {
     d.days[key] = { ...d.days[key], ...values };
   }, msg);
@@ -130,11 +136,19 @@ export function change(
   fn: (draft: State) => unknown,
   msg: string | (() => string) = "",
 ) {
+  if (preview !== beforeStart(iso())) return location.reload();
   const before = s;
   const updated = produce(s, (d) => {
     fn(d);
   });
   if (updated === before) return;
+  if (
+    updated.tasks !== before.tasks &&
+    updated.tasks.some((t) => t.day < firstDay && !before.tasks.includes(t))
+  ) {
+    say("El seguimiento empieza el 1 de enero");
+    return;
+  }
   if (
     cloud &&
     new Blob([JSON.stringify(updated)]).size > 4 * 1024 * 1024 - 100
@@ -143,11 +157,11 @@ export function change(
     return;
   }
   s = updated;
-  dirty = true;
+  dirty = !preview;
   if (msg)
     say(typeof msg === "function" ? msg() : msg, () => {
       s = before;
-      dirty = true;
+      dirty = !preview;
       say("Cambio deshecho");
       void flush();
     });
@@ -222,6 +236,11 @@ export function valid(v: any): v is State {
     v.settings.water > 0 &&
     record(v.steps) &&
     Object.values(v.steps).every((a: any) => record(a) && text(a.title)) &&
+    (v.weeklyGoals == null ||
+      (record(v.weeklyGoals) &&
+        Object.entries(v.weeklyGoals).every(
+          ([k, g]) => daily(k) && text(g),
+        ))) &&
     record(v.days) &&
     Object.entries(v.days).every(
       ([d, a]: [string, any]) =>
@@ -230,7 +249,7 @@ export function valid(v: any): v is State {
   );
 }
 export async function flush() {
-  if (saving || !dirty) return;
+  if (preview || saving || !dirty) return;
   saving = true;
   refresh();
   try {
@@ -262,10 +281,15 @@ export async function load() {
     if (saving || dirty || modal) return;
     if (!ready || r.version > version) {
       if (!r.state && r.version === 0) {
-        dirty = true;
+        dirty = !preview;
         void flush();
       } else if (valid(r.state)) {
         s = r.state;
+        if (preview) {
+          // Discard old trial readings only in this in-memory sandbox.
+          s = { ...s, days: {}, tasks: s.tasks.filter((t) => t.day >= START) };
+        }
+        if (s.timer && s.timer.day < START) s = { ...s, timer: undefined };
         version = r.version;
       } else throw Error();
       ready = true;
@@ -313,13 +337,30 @@ export function download() {
 window.addEventListener("beforeunload", (e) => {
   if (dirty || saving) e.preventDefault();
 });
+function checkDate() {
+  const now = iso();
+  if (preview !== beforeStart(now)) {
+    location.reload();
+    return;
+  }
+  if (today !== now) {
+    if (focus === today) focus = now;
+    today = now;
+    refresh();
+  }
+}
+if (preview) {
+  const until = new Date(START + "T00:00:00").getTime() - Date.now();
+  if (until > 0 && until < 2 ** 31) window.setTimeout(checkDate, until + 50);
+}
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) checkDate();
+});
 window.addEventListener("focus", () => {
+  checkDate();
   if (ready && !modal) void load();
 });
 setInterval(() => {
-  if (iso() !== today) {
-    if (focus === today) focus = iso();
-    today = iso();
-  }
+  checkDate();
   refresh();
 }, 60000);

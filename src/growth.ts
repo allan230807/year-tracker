@@ -1,4 +1,4 @@
-import type { State } from "./core.ts";
+import { START, type State } from "./core.ts";
 export const trees = [
   {
     goal: 2,
@@ -96,26 +96,21 @@ export function plantWidth(art: string, stage: number, ratio: number) {
 export function growth(s: State, goal: number, now: string) {
   const tree = trees.find((t) => t.goal === goal)!;
   const until = now < "2027-12-31" ? now : "2027-12-31";
-  const records = s.items.filter(
-    (x) => x.day >= "2026-12-31" && x.day <= until,
-  );
+  const records = s.items.filter((x) => x.day >= START && x.day <= until);
   const minutes = records
     .filter((x) => x.kind === "session" && x.goal === goal)
     .reduce((sum, x) => sum + Math.max(x.value, 0), 0);
   const results =
     goal === 3
-      ? s.items.filter(
+      ? records.filter(
           (x) =>
             x.kind === "training" &&
-            x.day <= until &&
             ["Completada", "Acreditada"].includes(x.status),
         ).length
       : goal === 1
-        ? s.items.filter(
+        ? records.filter(
             (x) =>
-              x.kind === "lead" &&
-              x.day <= until &&
-              ["Cliente", "Renovación"].includes(x.status),
+              x.kind === "lead" && ["Cliente", "Renovación"].includes(x.status),
           ).length
         : goal === 0
           ? new Set(

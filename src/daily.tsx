@@ -1,6 +1,6 @@
 import { motion, AnimatePresence } from "motion/react";
 import { Heart } from "lucide-react";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useMemo, type PointerEvent } from "react";
 
 import {
   ArrowUpRight,
@@ -11,14 +11,25 @@ import {
   NotebookPen,
   Activity,
   Plus,
-  Moon,
   Smile,
   Check,
   Play,
   Pause,
 } from "lucide-react";
-import { day, s, today, change, go, pop, close, energy, setDay } from "./store";
 import {
+  firstDay,
+  day,
+  s,
+  today,
+  change,
+  go,
+  pop,
+  close,
+  energy,
+  setDay,
+} from "./store";
+import {
+  energyAt,
   type Habit,
   type Task,
   duration,
@@ -52,19 +63,36 @@ export function Energy({
   set: (x: number | null) => void;
   moves: Task[];
 }) {
+  const drag = useRef<{ id: number; left: number; width: number } | null>(null);
+  const [draft, show] = useState<number | null>(null);
   const actual = day().energy ?? day().energyAM,
-    v = level ?? actual,
+    v = draft ?? actual,
     value = v ?? 0;
-  const current = tasks(today)
-    .filter((t) => !t.done && !moves.some((m) => m.id === t.id))
-    .sort((a, b) => Number(!!b.priority) - Number(!!a.priority))[0];
-  const commit = (n: number) => {
+  const current = useMemo(
+    () =>
+      tasks(today)
+        .filter((t) => !t.done && !moves.some((m) => m.id === t.id))
+        .sort((a, b) => Number(!!b.priority) - Number(!!a.priority))[0],
+    [s, today, moves],
+  );
+  function slide(n: number) {
+    show(n);
+    // Only ask the agenda to recompute when we cross a scheduling threshold.
+    set(n <= 20 ? 20 : n <= 40 ? 40 : 100);
+  }
+  function release(n?: number) {
+    drag.current = null;
+    show(null);
     set(null);
-    energy(n);
-  };
+    if (n != null) energy(n);
+  }
+  function read(e: PointerEvent) {
+    const { left, width } = drag.current!;
+    return energyAt(e.clientX, left, width);
+  }
   const label =
     v == null
-      ? "Registrar energía"
+      ? "Desliza para ajustar"
       : v <= 20
         ? "Recuperación"
         : v <= 40
@@ -77,18 +105,49 @@ export function Energy({
   return (
     <Card cls="energy">
       <Heading title="Energía">
-        <button className="power" onClick={() => vitals()}>
+        <button
+          aria-label="Editar bienestar"
+          className="power"
+          onClick={() => vitals()}
+        >
           {v ?? "—"}
           <span> %</span>
         </button>
       </Heading>
-      <div className="scale liquidRange">
+      <div
+        className={
+          "scale liquidRange" +
+          (level != null ? " sliding" : v == null ? " unset" : "")
+        }
+        onPointerDown={(e) => {
+          if (!e.isPrimary || e.button !== 0 || drag.current) return;
+          e.preventDefault();
+          const { left, width } = e.currentTarget.getBoundingClientRect();
+          drag.current = { id: e.pointerId, left, width };
+          e.currentTarget.setPointerCapture(e.pointerId);
+          slide(read(e));
+        }}
+        onPointerMove={(e) => {
+          if (drag.current?.id === e.pointerId) slide(read(e));
+        }}
+        onPointerUp={(e) => {
+          if (drag.current?.id === e.pointerId) release(read(e));
+        }}
+        onLostPointerCapture={(e) => {
+          if (drag.current?.id === e.pointerId) release();
+        }}
+        onPointerCancel={(e) => {
+          if (drag.current?.id === e.pointerId) release();
+        }}
+      >
         <div className="rail">
-          <motion.i
-            initial={false}
-            animate={{ width: value + "%" }}
-            transition={{ type: "spring", stiffness: 520, damping: 38 }}
+          <i
+            style={{
+              transform: "translate3d(" + (value - 100) + "%,0,0)",
+              backgroundColor: "hsl(" + (347 - value * 1.27) + " 78% 74%)",
+            }}
           />
+          <span className="graduations" />
         </div>
         <input
           type="range"
@@ -97,15 +156,12 @@ export function Energy({
           value={value}
           min={0}
           max={100}
-          onChange={(e) => set(+e.currentTarget.value)}
-          onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
-          onPointerUp={(e) => commit(+e.currentTarget.value)}
-          onPointerCancel={() => set(null)}
+          onChange={(e) => slide(+e.currentTarget.value)}
           onKeyUp={(e) => {
-            if (level != null) commit(+e.currentTarget.value);
+            if (draft != null) release(+e.currentTarget.value);
           }}
           onBlur={() => {
-            if (level != null) commit(level);
+            if (draft != null && !drag.current) release(draft);
           }}
         />
       </div>
@@ -136,14 +192,14 @@ export function HabitsToday({ d = today }: { d?: string }) {
   const hs = due(s, d),
     pending = hs.filter((h) => !done(s, d, h));
   return (
-    <Card cls="dashCard">
-      <Heading title={d === today ? "Hábitos de hoy" : "Hábitos"}>
+    <Card cls="dailyTile habitTile">
+      <Heading title="Hábitos">
         <button className="light" onClick={() => go("Hábitos")}>
           {hs.length - pending.length}/{hs.length}
           <ArrowUpRight size={16} />
         </button>
       </Heading>
-      <div className="inside">
+      <div className="inside habitGrid">
         <AnimatePresence initial={false}>
           {pending.map((h) => {
             const Icon = habitIcons[h.title] || Activity;
@@ -165,11 +221,20 @@ export function HabitsToday({ d = today }: { d?: string }) {
                 }}
                 transition={{ duration: 0.32, ease: [0.25, 0.75, 0.24, 1] }}
               >
-                <button onClick={() => habitForm(h)}>
+                <button
+                  aria-label={"Editar " + h.title}
+                  onClick={() => habitForm(h)}
+                >
                   <span className="icon">
                     <Icon size={18} />
                   </span>
-                  {h.title}
+                  {h.title === "Conversación en inglés"
+                    ? "Inglés"
+                    : h.title === "Repasar apuntes"
+                      ? "Repaso"
+                      : h.title === "Practicar SQL"
+                        ? "SQL"
+                        : h.title}
                 </button>
                 {d <= today && (
                   <Tick
@@ -341,7 +406,9 @@ export function Habits() {
               return (
                 <button
                   className={"round " + (ok ? "active" : "")}
-                  disabled={d > today || (!ok && !due(s, d).includes(h))}
+                  disabled={
+                    d < firstDay || d > today || (!ok && !due(s, d).includes(h))
+                  }
                   key={j}
                   title={fmt(d)}
                   onClick={() =>
@@ -480,7 +547,12 @@ function SleepWeek({ base }: { base: string }) {
           const d = add(base, i - 6),
             v = day(d).sleep;
           return (
-            <button key={d} title={fmt(d)} onClick={() => vitals(d)}>
+            <button
+              key={d}
+              disabled={d < firstDay}
+              title={fmt(d)}
+              onClick={() => vitals(d)}
+            >
               <small>
                 {v == null ? "—" : Math.floor(v / 60) + ":" + pad(v % 60)}
               </small>
@@ -515,7 +587,13 @@ function SleepWeek({ base }: { base: string }) {
     </div>
   );
 }
-export function Health({ d = today }: { d?: string }) {
+export function Health({
+  d = today,
+  grouped = false,
+}: {
+  d?: string;
+  grouped?: boolean;
+}) {
   const { water = 0, sleep, mood, filled } = day(d),
     { glass, water: target } = s.settings;
   const cups = Math.ceil(target / glass);
@@ -530,8 +608,8 @@ export function Health({ d = today }: { d?: string }) {
     setDay({ water: amount, filled: next }, d, amount + " ml de agua");
   }
   return (
-    <div className="wellStack">
-      <Card cls="waterTile">
+    <div className={grouped ? "rituals" : "wellStack"}>
+      <Card cls="dailyTile waterTile">
         <Heading title="Agua">
           <small>
             {water} / {target} ml
@@ -570,16 +648,41 @@ export function Health({ d = today }: { d?: string }) {
           {slots.length} de {cups} vasos · {glass} ml
         </small>
       </Card>
-      <Card cls="sleepTile">
+      <Card cls="dailyTile sleepTile">
         <button
           className="row spread full"
           onClick={() => pop("Sueño · últimos 7 días", <SleepWeek base={d} />)}
         >
-          <span className="inline">
-            <Moon size={18} />
-            Sueño
-          </span>
-          <strong>{sleep == null ? "Registrar" : duration(sleep)} ↗</strong>
+          <span className="inline tileHeading">Sueño</span>
+          <strong>
+            {sleep == null ? "Registrar" : duration(sleep)}{" "}
+            <ArrowUpRight size={15} />
+          </strong>
+        </button>
+        <button
+          className="sleepTrend"
+          aria-label="Ver sueño de los últimos siete días"
+          onClick={() => pop("Sueño · últimos 7 días", <SleepWeek base={d} />)}
+        >
+          {seq(7).map((i) => {
+            const key = add(d, i - 6),
+              hours = day(key).sleep;
+            return (
+              <span
+                key={key}
+                title={
+                  fmt(key) + (hours == null ? "" : " · " + duration(hours))
+                }
+              >
+                <i
+                  style={{
+                    height: hours ? Math.min(100, hours / 7.2) + "%" : "2px",
+                  }}
+                />
+                <small>{week[wd(key)]}</small>
+              </span>
+            );
+          })}
         </button>
         <button className="row spread full" onClick={() => vitals(d)}>
           <span className="inline">
@@ -589,6 +692,7 @@ export function Health({ d = today }: { d?: string }) {
           <strong>{mood ? moods[mood - 1] : "Registrar"} ↗</strong>
         </button>
       </Card>
+      {grouped && <HabitsToday d={d} />}
     </div>
   );
 }

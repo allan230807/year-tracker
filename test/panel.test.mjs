@@ -12,7 +12,7 @@ import {
 
 test("Un hábito o una reserva completada no suma horas y las sesiones se cuentan una vez", () => {
   const s = seed(),
-    d = iso();
+    d = "2027-01-01";
   assert.ok(s.habits.some((x) => x.title === "Orar" && x.days.length === 7));
   assert.ok(!s.habits.some((x) => /vacantes|prospectos/i.test(x.title)));
   s.days[d] = { checks: s.habits.map((x) => x.id) };

@@ -1,3 +1,4 @@
+export const START = "2027-01-01";
 export const pad = (n: number) => ("0" + n).slice(-2);
 export const iso = (d = new Date()) =>
   d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
@@ -7,6 +8,13 @@ export function add(s: string, n: number) {
   d.setDate(d.getDate() + n);
   return iso(d);
 }
+export const beforeStart = (day: string) => day < START;
+export const energyAt = (x: number, left: number, width: number) =>
+  Math.round(Math.max(0, Math.min(1, (x - left) / width)) * 100);
+export const weekKey = (day: string, start: number) => {
+  const first = add(day, -((wd(day) + 7 - start) % 7));
+  return first < START && add(first, 6) >= START ? START : first;
+};
 export const wd = (s: string) => (date(s).getDay() + 6) % 7;
 const formats = new Map<string, Intl.DateTimeFormat>();
 export const fmt = (
@@ -112,6 +120,7 @@ export type Campus = {
   archive?: unknown;
 };
 export type State = {
+  weeklyGoals?: Record<string, string>;
   campus?: Campus;
   timer?: { start: number; goal: number; title: string; day: string };
   revision?: number;
@@ -307,6 +316,7 @@ export function lighten(tasks: Task[], base: string, level: number) {
 export const due = (s: State, day: string) =>
   s.habits.filter(
     (h) =>
+      (day >= START || beforeStart(iso())) &&
       h.days.includes(wd(day)) &&
       h.start <= day &&
       (!h.end || day < h.end) &&
@@ -331,6 +341,7 @@ export const mins = (s: State, day: string, goal = -1) =>
     .filter(
       (i) =>
         i.kind === "session" &&
+        i.day >= START &&
         i.day === day &&
         (goal === -1 ? [1, 2, 3].includes(i.goal) : i.goal === goal),
     )

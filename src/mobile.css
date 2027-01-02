@@ -12,7 +12,7 @@
   justify-content: center;
   align-items: center;
   margin: 0;
-  font-size: clamp(17px, 1.4vw, 23px);
+  font-size: var(--body);
   letter-spacing: -0.035em;
   min-height: 44px;
 }
@@ -54,7 +54,7 @@
   justify-content: center;
   gap: 9px;
   min-height: 44px;
-  font-size: 1.27rem;
+  font-size: var(--heading);
   letter-spacing: -0.04em;
   font-weight: 570;
 }
@@ -92,7 +92,7 @@
 .monthGrid > small {
   text-transform: uppercase;
   text-align: center;
-  font-size: 0.78rem;
+  font-size: var(--caption);
   letter-spacing: 0.09em;
   padding: 7px 0;
 }
@@ -141,7 +141,7 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-size: 0.81rem;
+  font-size: var(--caption);
   background: #94c4ff24;
   border-radius: 6px;
   padding: 3px 6px;
@@ -160,7 +160,7 @@
 }
 .calendarKey {
   gap: 16px;
-  font-size: 0.81rem;
+  font-size: var(--caption);
   margin-top: 15px;
   color: var(--dim);
 }
@@ -209,11 +209,11 @@
 .examLine small,
 .nextExam small {
   display: block;
-  font-size: 0.81rem;
+  font-size: var(--caption);
   margin-block: 3px;
 }
 .nextExam {
-  font-size: 0.9rem;
+  font-size: var(--body);
 }
 .examList .examLine {
   min-width: 0;
@@ -228,7 +228,7 @@
   font-weight: 560;
 }
 .jobs .examLine {
-  font-size: 0.8rem;
+  font-size: var(--caption);
   display: block;
   padding: 5px;
 }
@@ -279,7 +279,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.72rem;
+  font-size: var(--caption);
   font-weight: 610;
   text-transform: uppercase;
   letter-spacing: 0.17em;
@@ -288,14 +288,14 @@
 .plantLabel strong,
 .plantInfo h2 {
   font:
-    475 clamp(1.65rem, 2.3vw, 2.7rem)/1.1 "Newsreader Variable",
+    475 var(--heading)/1.1 "Newsreader Variable",
     Georgia,
     serif;
   letter-spacing: -0.04em;
   margin: 3px 0 0;
 }
 .plantLabel > span {
-  font-size: 0.9rem;
+  font-size: var(--body);
   color: var(--dim);
 }
 .plantMeter {
@@ -374,7 +374,7 @@
   padding: clamp(18px, 3vw, 49px);
 }
 .specimen > div > .row:first-child {
-  font-size: 0.89rem;
+  font-size: var(--caption);
   color: var(--dim);
   font-style: italic;
 }
@@ -407,7 +407,7 @@
   gap: 14px;
 }
 .plantInfo h2 {
-  font-size: clamp(2.25rem, 4vw, 4.8rem);
+  font-size: var(--display);
   margin: 0;
 }
 .plantInfo p {
@@ -448,7 +448,7 @@
     grid-template-columns: 1.28fr 1fr;
   }
   .home > .hero .plantLabel strong {
-    font-size: clamp(22px, 2vw, 37px);
+    font-size: var(--heading);
   }
   .dayContent .nextExam {
     min-height: 52px;
@@ -517,7 +517,7 @@
     width: min(82%, 375px);
   }
   .plantInfo h2 {
-    font-size: 2.5rem;
+    font-size: var(--display);
   }
   .monthCell {
     align-items: center;
@@ -559,7 +559,7 @@
     min-height: 37px;
   }
   .capture input::placeholder {
-    font-size: 15px;
+    font-size: var(--body);
   }
   .capture button {
     display: grid;
@@ -597,15 +597,12 @@
     bottom: calc(90px + env(safe-area-inset-bottom));
   }
   .dateStrip .date {
-    font-size: 16px;
+    font-size: var(--body);
   }
   .home > .four {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .layout .glass:not(nav) {
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
+
   main > div[style] {
     will-change: auto;
   }
@@ -641,7 +638,7 @@
     background: none;
   }
   .dateStrip .date {
-    font-size: clamp(15px, 4.35vw, 19px);
+    font-size: var(--body);
     font-weight: 540;
   }
   .dateStrip .dayArrow {
@@ -651,7 +648,7 @@
     height: 41px;
   }
   .homeHeader h1 {
-    font-size: clamp(27px, 7.8vw, 36px);
+    font-size: var(--display);
   }
   .home > .hero,
   .dayContent.future {
@@ -670,7 +667,7 @@
     height: 24px;
   }
   .home .focus {
-    font-size: 13px;
+    font-size: var(--caption);
   }
   .bonsaiWidget {
     min-height: 0;
@@ -683,19 +680,19 @@
     width: min(116px, 100%);
   }
   .plantLabel strong {
-    font-size: clamp(20px, 6.7vw, 28px);
+    font-size: var(--heading);
   }
   .plantLabel {
     gap: 4px;
   }
   .plantLabel small {
-    font-size: 10px;
+    font-size: var(--caption);
   }
   .plantLabel .plantMeter {
     height: 4px;
   }
   .plantInfo h2 {
-    font-size: clamp(31px, 9vw, 42px);
+    font-size: var(--display);
   }
   .plantInfo .pill,
   .plantInfo .solid {
@@ -731,7 +728,7 @@
     margin: 0 4px;
   }
   .monthTitle {
-    font-size: 1.14rem;
+    font-size: var(--heading);
   }
   .monthGrid {
     gap: 2px;
@@ -744,13 +741,13 @@
     background: transparent;
   }
   .monthCell b {
-    font-size: 15px;
+    font-size: var(--body);
     width: 29px;
     height: 29px;
   }
   .calendarKey {
     gap: 12px;
-    font-size: 0.77rem;
+    font-size: var(--caption);
   }
   .planner > .row .tabs button {
     padding-inline: 19px;
@@ -762,7 +759,7 @@
     background: #18172267;
   }
   .planDay .badge {
-    font-size: 0.8rem;
+    font-size: var(--caption);
     padding: 7px 10px;
   }
   .planDay .row.wrap {
@@ -782,7 +779,7 @@
     display: none;
   }
   .app nav.glass button {
-    font-size: clamp(10px, 2.8vw, 12px);
+    font-size: var(--caption);
     height: 54px;
     gap: 3px;
   }
@@ -830,7 +827,7 @@
   .dialogBody input,
   .dialogBody select,
   .dialogBody textarea {
-    font-size: 16px;
+    font-size: var(--body);
     max-width: 100%;
   }
   .dialogBody .two {
@@ -876,7 +873,7 @@
     flex-shrink: 0;
   }
   .dateStrip .date {
-    font-size: 14px;
+    font-size: var(--body);
   }
   .home > .four .mini {
     padding: 11px 7px;
@@ -889,11 +886,11 @@
     gap: 3px;
   }
   .calendarKey {
-    font-size: 10px;
+    font-size: var(--caption);
     gap: 8px;
   }
   .monthTitle {
-    font-size: 14px;
+    font-size: var(--body);
   }
   .planner .monthHead {
     gap: 2px;
@@ -942,7 +939,7 @@
     line-height: 1.35;
   }
   .plantLabel strong {
-    font-size: clamp(20px, 6vw, 27px);
+    font-size: var(--heading);
   }
   .plantInfo p {
     line-height: 1.48;
